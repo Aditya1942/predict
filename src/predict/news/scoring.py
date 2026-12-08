@@ -1,16 +1,16 @@
-"""Scoring News Factors with Jev: how much each one changes a team's chances created and conceded."""
+"""Scoring News Factors with Kev: how much each one changes a team's chances created and conceded."""
 
 from dataclasses import dataclass
 from datetime import date
 from typing import Protocol
 
-from typesafe_sdk import Noul, Score, TypeSafeClient, TypeSafeError
+from typesafe_sdk import Noul, Score, TypeSafeAPIConnectionError, TypeSafeClient, TypeSafeError
 
 from predict.domain import FactorImpact, FactorKind, Match, MatchDossier, NewsFactor, Side
-from predict.errors import JevFailed
+from predict.errors import KevFailed
 from predict.params import ATTACK_BOOST, ATTACK_WEAKEN, CONCEDE_BOOST, CONCEDE_WEAKEN
 
-# Jev rates every News Factor on these 4 levels, once for attack and once for defence.
+# Kev rates every News Factor on these 4 levels, once for attack and once for defence.
 LEVELS = (
     "No real change: a fringe player, or an absence that has already lasted most of the team's last 6 matches",
     "Small change: a rotation player, or a starter with a like-for-like replacement",
@@ -22,28 +22,33 @@ _BOOSTS = frozenset({"return", "hot_streak"})
 
 
 @dataclass(frozen=True)
-class JevAnswers:
+class KevAnswers:
     """`nouls` are probabilities of yes; `score_probabilities` hold one probability per level, in level order."""
 
     nouls: dict[str, float]
     score_probabilities: dict[str, list[float]]
 
 
-class JevClient(Protocol):
-    def ask(self, state: dict, nouls: dict[str, str], scores: dict[str, tuple[str, list[str]]]) -> JevAnswers:
+class KevClient(Protocol):
+    def ask(self, state: dict, nouls: dict[str, str], scores: dict[str, tuple[str, list[str]]]) -> KevAnswers:
         """Yes/no questions by name, and score questions by name as (instructions, levels in order)."""
         ...
 
 
-class TypeSafeJev:
-    """`JevClient` over the TypeSafe API: one `system_one` request with Noul and Score questions."""
+class LocalKev:
+    """`KevClient` over a Kev server on this machine (`kev.serve`, System One API): one request per Match.
 
-    def __init__(self, api_key: str, model: str, *, client: TypeSafeClient | None = None) -> None:
-        self._api_key = api_key
+    The server speaks the TypeSafe API, so the TypeSafe SDK talks to it at `url`. It runs without an API key;
+    the SDK insists on one, so a placeholder is sent.
+    """
+
+    def __init__(self, url: str, model: str, *, timeout: float = 120.0, client: TypeSafeClient | None = None) -> None:
+        self._url = url
         self._model = model
+        self._timeout = timeout
         self._client = client
 
-    def ask(self, state: dict, nouls: dict[str, str], scores: dict[str, tuple[str, list[str]]]) -> JevAnswers:
+    def ask(self, state: dict, nouls: dict[str, str], scores: dict[str, tuple[str, list[str]]]) -> KevAnswers:
         try:
             questions = {
                 **{name: Noul(instructions=text) for name, text in nouls.items()},
@@ -52,18 +57,22 @@ class TypeSafeJev:
             if self._client is not None:
                 response = self._client.system_one(state, questions, model=self._model)
             else:
-                with TypeSafeClient(api_key=self._api_key, model=self._model) as client:
+                with TypeSafeClient(
+                    api_key="local", base_url=self._url, model=self._model, timeout=self._timeout
+                ) as client:
                     response = client.system_one(state, questions, model=self._model)
+        except TypeSafeAPIConnectionError as exc:
+            raise KevFailed(f"Kev is not running at {self._url}; start it with scripts/kev-serve.sh") from exc
         except (TypeSafeError, ValueError) as exc:  # the SDK's own errors, or a question it refuses to build
-            raise JevFailed(f"Jev request failed: {exc}") from exc
-        answers = JevAnswers(nouls={}, score_probabilities={})
+            raise KevFailed(f"Kev request failed: {exc}") from exc
+        answers = KevAnswers(nouls={}, score_probabilities={})
         for name in nouls:
             if name not in response.nouls:
-                raise JevFailed(f"Jev gave no answer for {name}")
+                raise KevFailed(f"Kev gave no answer for {name}")
             answers.nouls[name] = response.nouls[name].noul
         for name, (_, levels) in scores.items():
             if name not in response.scores:
-                raise JevFailed(f"Jev gave no answer for {name}")
+                raise KevFailed(f"Kev gave no answer for {name}")
             answers.score_probabilities[name] = _by_level(name, response.scores[name].probabilities, len(levels))
         return answers
 
@@ -71,11 +80,11 @@ class TypeSafeJev:
 def _by_level(name: str, probabilities: dict[int, float], count: int) -> list[float]:
     """Probabilities keyed by level number (from 0) as a list in level order, a level left out being 0, summing to 1."""
     if not set(probabilities) <= set(range(count)):
-        raise JevFailed(f"Jev scored {name} on levels {sorted(probabilities)}, but {count} were asked")
+        raise KevFailed(f"Kev scored {name} on levels {sorted(probabilities)}, but {count} were asked")
     ordered = [probabilities.get(level, 0.0) for level in range(count)]
     total = sum(ordered)
     if total <= 0:
-        raise JevFailed(f"Jev gave {name} no probability on any level")
+        raise KevFailed(f"Kev gave {name} no probability on any level")
     return [p / total for p in ordered]
 
 
@@ -101,9 +110,9 @@ def scale_by_start(m: float, p_start: float) -> float:
 
 
 def score_dossier(
-    dossier: MatchDossier, match: Match, jev: JevClient, *, today: date | None = None
+    dossier: MatchDossier, match: Match, kev: KevClient, *, today: date | None = None
 ) -> list[FactorImpact]:
-    """Ask Jev about every News Factor in one request and turn the answers into multipliers.
+    """Ask Kev about every News Factor in one request and turn the answers into multipliers.
 
     A factor that cannot matter (an absence or doubt for a player who does not miss the Match) is not asked
     about and has no impact. Without any question left no request is made. `today` defaults to the day the
@@ -142,17 +151,17 @@ def score_dossier(
             "away": dossier.away.model_dump(mode="json"),
         },
     }
-    answers = jev.ask(state, nouls, scores)
+    answers = kev.ask(state, nouls, scores)
     return [_impact(side, i, factor, answers) for side, i, factor in asked]
 
 
-def _impact(side: Side, i: int, factor: NewsFactor, answers: JevAnswers) -> FactorImpact:
+def _impact(side: Side, i: int, factor: NewsFactor, answers: KevAnswers) -> FactorImpact:
     def levels(name: str) -> list[float]:
         probabilities = answers.score_probabilities.get(name)
         if probabilities is None:
-            raise JevFailed(f"Jev gave no answer for {name}")
+            raise KevFailed(f"Kev gave no answer for {name}")
         if len(probabilities) != len(LEVELS):
-            raise JevFailed(f"Jev answered {name} with {len(probabilities)} levels, expected {len(LEVELS)}")
+            raise KevFailed(f"Kev answered {name} with {len(probabilities)} levels, expected {len(LEVELS)}")
         return probabilities
 
     attack = attack_multiplier(factor.kind, levels(f"{side}{i}_attack"))

@@ -261,16 +261,16 @@ def test_full_view_without_news_factors_says_so():
 
 
 def test_footer_says_news_was_applied_with_the_models():
-    text = full_view(prediction(news_applied=True, claude_model="claude-opus-5-5", jev_model="jev-1.13.0"), IST)
+    text = full_view(prediction(news_applied=True, claude_model="claude-opus-5-5", kev_model="kev-1.13.0"), IST)
     assert "news applied ✓" in text
     assert "claude-opus-5-5" in text
-    assert "jev-1.13.0" in text
+    assert "kev-1.13.0" in text
     assert "not applied" not in text
 
 
 def test_footer_says_why_news_was_not_applied():
-    text = full_view(prediction(news_note="no TYPESAFE_API_KEY set"), IST)
-    assert "⚠️ news not applied (no TYPESAFE_API_KEY set)" in text
+    text = full_view(prediction(news_note="Kev turned off (KEV_URL is empty)"), IST)
+    assert "⚠️ news not applied (Kev turned off (KEV_URL is empty))" in text
     assert "Team News" not in text
     assert "news applied ✓" not in text
 

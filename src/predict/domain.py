@@ -4,7 +4,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, AwareDatetime, BaseModel, ConfigDict, Field
 
 _DISPLAY = {
     "PL": "Premier League",
@@ -209,7 +209,7 @@ class MatchDossier(_Frozen):
 
 
 class FactorImpact(_Frozen):
-    """What Jev made of one News Factor.
+    """What Kev made of one News Factor.
 
     `attack_mult` applies to this team's goals, `concede_mult` to the opponent's.
     """
@@ -226,7 +226,7 @@ class Prediction(_Frozen):
 
     `bookmaker` holds Bookmaker Probabilities for the Markets bookmakers list; when there are none,
     `odds_note` says why. When Team News is applied, `impacts` are the scored News Factors behind `projected`
-    and `claude_model` / `jev_model` made them; when it is not, `news_note` says why.
+    and `claude_model` / `kev_model` made them; when it is not, `news_note` says why.
     """
 
     id: int | None = None
@@ -244,7 +244,8 @@ class Prediction(_Frozen):
     news_applied: bool = False
     news_note: str | None = None
     claude_model: str | None = None
-    jev_model: str | None = None
+    # Predictions saved before Kev replaced Jev name the hosted Jev model under `jev_model`.
+    kev_model: str | None = Field(default=None, validation_alias=AliasChoices("kev_model", "jev_model"))
 
 
 def season_of(dt: datetime) -> int:

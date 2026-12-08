@@ -181,3 +181,8 @@ def test_unsettled_match_ids_leave_out_matches_that_have_not_kicked_off_before_t
     kickoff = store.all_predictions()[0].match.kickoff
     assert store.unsettled_match_ids(kickoff) == []  # strictly before
     assert store.unsettled_match_ids(kickoff + timedelta(seconds=1)) == [1]
+
+
+def test_a_prediction_saved_when_it_was_jev_still_loads_its_model_name():
+    body = prediction().model_dump(mode="json", exclude={"id", "kev_model"}) | {"jev_model": "jev-1.13.0"}
+    assert Prediction.model_validate(body).kev_model == "jev-1.13.0"

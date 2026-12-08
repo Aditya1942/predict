@@ -9,7 +9,7 @@ import pytest
 from predict import wiring
 from predict.config import Settings
 from predict.errors import SourceError
-from predict.news.scoring import TypeSafeJev
+from predict.news.scoring import LocalKev
 from predict.sources.odds_api import OddsApi
 from predict.wiring import build
 
@@ -62,7 +62,7 @@ def test_build_wires_odds_only_when_a_key_is_set(monkeypatch, tmp_path):
         with_key.close()
 
 
-def test_build_wires_jev_only_when_a_key_is_set(monkeypatch, tmp_path):
+def test_build_wires_kev_unless_kev_url_is_empty(monkeypatch, tmp_path):
     teams = json.loads((FIXTURES / "fdo_teams_pl.json").read_text())
     real_client = httpx.Client
     transport = httpx.MockTransport(lambda request: httpx.Response(200, json=teams))
@@ -70,20 +70,19 @@ def test_build_wires_jev_only_when_a_key_is_set(monkeypatch, tmp_path):
     ticks = itertools.count()
     now = lambda: START + timedelta(seconds=10 * next(ticks))  # noqa: E731  later each call, so nothing is throttled
 
-    without = build(Settings(_env_file=None, football_data_org_token="t", predict_home=tmp_path / "a"), now)
+    without = build(Settings(_env_file=None, football_data_org_token="t", kev_url="", predict_home=tmp_path / "a"), now)
     with_key = build(
         Settings(
             _env_file=None,
             football_data_org_token="t",
-            typesafe_api_key="k",
-            jev_model="jev-test",
+            kev_model="kev-test",
             predict_home=tmp_path / "b",
         ),
         now,
     )
     try:
-        assert without.jev is None
-        assert isinstance(with_key.jev, TypeSafeJev)
+        assert without.kev is None
+        assert isinstance(with_key.kev, LocalKev)
     finally:
         without.close()
         with_key.close()

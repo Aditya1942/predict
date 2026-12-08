@@ -16,8 +16,11 @@ once the match is played. Predictions lock at kickoff.
 ```
 FOOTBALL_DATA_ORG_TOKEN=...   # required, free signup at football-data.org
 ODDS_API_KEY=...              # optional, free at the-odds-api.com; no key, no bookmaker odds
-TYPESAFE_API_KEY=...          # optional; no key, no team news adjustment
 ```
+
+Team News is scored by Kev running on this Mac, weights on the external SSD. Start it in its own terminal
+before predicting: `scripts/kev-serve.sh` (first-time setup is at the top of the script). Not running, no
+team news adjustment.
 
 Do not set `ANTHROPIC_API_KEY`. Claude would then bill that API key instead of your subscription
 (the CLI warns if it is set).

@@ -10,7 +10,7 @@ from predict.config import Settings
 from predict.domain import Competition
 from predict.http import CachedHttp
 from predict.news.research import ClaudeResearcher, DossierService
-from predict.news.scoring import TypeSafeJev
+from predict.news.scoring import LocalKev
 from predict.pipeline import Predictor
 from predict.ratings import RatingsService
 from predict.sources.clubelo import ClubElo
@@ -38,7 +38,7 @@ class Services:
     now: Callable[[], datetime]
     close: Callable[[], None] = _nothing
     odds: OddsApi | None = None
-    jev: TypeSafeJev | None = None
+    kev: LocalKev | None = None
 
 
 def build(
@@ -63,9 +63,9 @@ def build(
         ratings = RatingsService(fdo, Understat(http), ClubElo(http, store, now=now), resolver, now=now)
         odds = OddsApi(client, store, settings.odds_api_key, resolver, now=now) if settings.odds_api_key else None
         dossiers = DossierService(ClaudeResearcher(now=now, progress=progress), Fpl(http), resolver, store, now=now)
-        jev = TypeSafeJev(settings.typesafe_api_key, settings.jev_model) if settings.typesafe_api_key else None
+        kev = LocalKev(settings.kev_url, settings.kev_model) if settings.kev_url else None
         predictor = Predictor(
-            fdo, ratings, resolver, store, odds, dossiers, jev, settings.claude_model, settings.jev_model, now=now
+            fdo, ratings, resolver, store, odds, dossiers, kev, settings.claude_model, settings.kev_model, now=now
         )
     except BaseException:
         close()
@@ -79,5 +79,5 @@ def build(
         now=now,
         close=close,
         odds=odds,
-        jev=jev,
+        kev=kev,
     )

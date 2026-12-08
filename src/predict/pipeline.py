@@ -7,7 +7,7 @@ from typing import Protocol
 from predict.domain import Match, MatchDossier, Prediction, Probabilities, ProjectedGoals, Team
 from predict.errors import (
     AmbiguousTeam,
-    JevFailed,
+    KevFailed,
     MatchNotFound,
     OddsUnavailable,
     PredictionLocked,
@@ -17,7 +17,7 @@ from predict.errors import (
 from predict.model.markets import market_probabilities
 from predict.model.scoreline import scoreline_matrix
 from predict.news.adjust import apply_impacts
-from predict.news.scoring import JevClient, score_dossier
+from predict.news.scoring import KevClient, score_dossier
 from predict.odds import hot_takes
 from predict.params import SEARCH_WINDOW_DAYS
 from predict.ratings import RatedMatch
@@ -43,7 +43,7 @@ class DossierSource(Protocol):
 
 
 NO_ODDS_KEY = "no ODDS_API_KEY set"
-NO_JEV_KEY = "no TYPESAFE_API_KEY set"
+NO_KEV = "Kev turned off (KEV_URL is empty)"
 CHEAPER_MODEL = "claude-sonnet-5-5"
 
 
@@ -56,15 +56,15 @@ class Predictor:
         store: Store,
         odds: OddsSource | None,
         dossiers: DossierSource,
-        jev: JevClient | None,
+        kev: KevClient | None,
         claude_model: str,
-        jev_model: str,
+        kev_model: str,
         *,
         now: Callable[[], datetime],
     ) -> None:
         """`odds` is None when no ODDS_API_KEY is set; Predictions then carry that as their `odds_note`.
 
-        `jev` is None when no TYPESAFE_API_KEY is set; news is then not researched and Predictions are stats-only.
+        `kev` is None when KEV_URL is empty; news is then not researched and Predictions are stats-only.
         `claude_model` is the default model for research, `--model` overrides it per run.
         """
         self._fdo = fdo
@@ -73,9 +73,9 @@ class Predictor:
         self._store = store
         self._odds = odds
         self._dossiers = dossiers
-        self._jev = jev
+        self._kev = kev
         self._claude_model = claude_model
-        self._jev_model = jev_model
+        self._kev_model = kev_model
         self._now = now
 
     def find_match(self, query: str, choose: Callable[[list[Team]], Team]) -> Match:
@@ -140,12 +140,12 @@ class Predictor:
         self, match: Match, base: ProjectedGoals, now: datetime, *, fresh: bool, model: str
     ) -> tuple[ProjectedGoals, dict]:
         """The adjusted Projected Goals and the Prediction fields about news; the base and the reason if it fails."""
-        if self._jev is None:
-            return base, {"news_note": NO_JEV_KEY}
+        if self._kev is None:
+            return base, {"news_note": NO_KEV}
         try:
             dossier = self._dossiers.get(match, fresh=fresh, model=model)
-            impacts = score_dossier(dossier, match, self._jev, today=now.date())
-        except (ResearchFailed, JevFailed) as failed:
+            impacts = score_dossier(dossier, match, self._kev, today=now.date())
+        except (ResearchFailed, KevFailed) as failed:
             return base, {"news_note": _with_advice(failed.reason)}
         except SourceError as failed:
             return base, {"news_note": str(failed)}
@@ -153,7 +153,7 @@ class Predictor:
             "impacts": impacts,
             "news_applied": True,
             "claude_model": dossier.claude_model,
-            "jev_model": self._jev_model,
+            "kev_model": self._kev_model,
         }
         return apply_impacts(base, impacts), fields
 

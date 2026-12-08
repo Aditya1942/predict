@@ -62,8 +62,8 @@ class ResearchFailed(Exception):
         self.reason = reason
 
 
-class JevFailed(Exception):
-    """Jev could not score the News Factors; `reason` is fit to show the user."""
+class KevFailed(Exception):
+    """Kev could not score the News Factors; `reason` is fit to show the user."""
 
     def __init__(self, reason: str) -> None:
         super().__init__(reason)

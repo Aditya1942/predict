@@ -127,7 +127,8 @@ def _print_footer(console: Console, p: Prediction) -> None:
         status = "news applied ✓"
     else:
         status = f"⚠️ news not applied ({p.news_note})" if p.news_note else "⚠️ news not applied"
-    models = [f"{name} {model}" for name, model in (("Claude", p.claude_model), ("Jev", p.jev_model)) if model]
+    scorer = "Jev" if (p.kev_model or "").startswith("jev") else "Kev"  # older Predictions were scored by hosted Jev
+    models = [f"{name} {model}" for name, model in (("Claude", p.claude_model), (scorer, p.kev_model)) if model]
     console.print(Text(" · ".join([status, *models]), style="dim"))
     if p.bookmaker is None and p.odds_note:
         console.print(Text(f"Bookmaker odds unavailable: {p.odds_note}", style="dim"))

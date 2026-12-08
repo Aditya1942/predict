@@ -6,11 +6,11 @@ import pytest
 from typesafe_sdk import RetryPolicy, TypeSafeClient
 
 from predict.domain import MatchDossier, NewsDossier, NewsFactor
-from predict.errors import JevFailed
+from predict.errors import KevFailed
 from predict.news.scoring import (
     LEVELS,
-    JevAnswers,
-    TypeSafeJev,
+    KevAnswers,
+    LocalKev,
     attack_multiplier,
     concede_multiplier,
     scale_by_start,
@@ -100,7 +100,7 @@ def test_levels_are_the_agreed_rubric():
 # --- score_dossier --------------------------------------------------------------------------------------------------
 
 
-class FakeJev:
+class FakeKev:
     """Answers every question from `scores` / `nouls` (by name), or with level 0 / 0.5 when not listed."""
 
     def __init__(self, scores=None, nouls=None) -> None:
@@ -108,9 +108,9 @@ class FakeJev:
         self.nouls = nouls or {}
         self.calls: list[tuple[dict, dict, dict]] = []
 
-    def ask(self, state, nouls, scores) -> JevAnswers:
+    def ask(self, state, nouls, scores) -> KevAnswers:
         self.calls.append((state, nouls, scores))
-        return JevAnswers(
+        return KevAnswers(
             nouls={name: self.nouls.get(name, 0.5) for name in nouls},
             score_probabilities={name: self.scores.get(name, [1.0, 0.0, 0.0, 0.0]) for name in scores},
         )
@@ -125,10 +125,10 @@ def test_one_ask_with_the_expected_question_names():
         ],
         away=[factor(kind="return", misses="no", player="Palmer")],
     )
-    jev = FakeJev()
-    score_dossier(dossier, MATCH, jev)
-    assert len(jev.calls) == 1
-    _, nouls, scores = jev.calls[0]
+    kev = FakeKev()
+    score_dossier(dossier, MATCH, kev)
+    assert len(kev.calls) == 1
+    _, nouls, scores = kev.calls[0]
     assert sorted(scores) == [
         "away0_attack",
         "away0_defence",
@@ -142,16 +142,16 @@ def test_one_ask_with_the_expected_question_names():
 
 def test_absence_that_does_not_miss_the_match_gets_no_questions():
     dossier = match_dossier(home=[factor(kind="absence", misses="no"), factor(kind="doubtful", misses="no")])
-    jev = FakeJev()
-    assert score_dossier(dossier, MATCH, jev) == []
-    assert jev.calls == []  # nothing to ask, so no request is sent
+    kev = FakeKev()
+    assert score_dossier(dossier, MATCH, kev) == []
+    assert kev.calls == []  # nothing to ask, so no request is sent
 
 
 def test_doubtful_factor_is_asked_whether_the_player_starts():
     dossier = match_dossier(home=[factor(kind="doubtful", misses="likely", player="Saka")])
-    jev = FakeJev()
-    score_dossier(dossier, MATCH, jev)
-    _, nouls, scores = jev.calls[0]
+    kev = FakeKev()
+    score_dossier(dossier, MATCH, kev)
+    _, nouls, scores = kev.calls[0]
     assert nouls == {"home0_starts": "Will Saka start this Match for Arsenal FC?"}
     assert sorted(scores) == ["home0_attack", "home0_defence"]
 
@@ -170,15 +170,15 @@ def test_doubtful_factor_is_asked_whether_the_player_starts():
     ],
 )
 def test_start_question_only_for_doubtful_or_likely(kind, misses, asked):
-    jev = FakeJev()
-    score_dossier(match_dossier(home=[factor(kind=kind, misses=misses)]), MATCH, jev)
-    assert ("home0_starts" in jev.calls[0][1]) is asked
+    kev = FakeKev()
+    score_dossier(match_dossier(home=[factor(kind=kind, misses=misses)]), MATCH, kev)
+    assert ("home0_starts" in kev.calls[0][1]) is asked
 
 
 def test_no_start_question_without_a_player():
-    jev = FakeJev()
-    score_dossier(match_dossier(home=[factor(kind="doubtful", misses="likely", player=None)]), MATCH, jev)
-    assert jev.calls[0][1] == {}
+    kev = FakeKev()
+    score_dossier(match_dossier(home=[factor(kind="doubtful", misses="likely", player=None)]), MATCH, kev)
+    assert kev.calls[0][1] == {}
 
 
 def test_question_text_and_levels():
@@ -186,9 +186,9 @@ def test_question_text_and_levels():
         home=[factor(summary="Saka is out for a month")],
         away=[factor(kind="hot_streak", player="Palmer", summary="Palmer has 5 in 3", misses="n/a")],
     )
-    jev = FakeJev()
-    score_dossier(dossier, MATCH, jev)
-    _, _, scores = jev.calls[0]
+    kev = FakeKev()
+    score_dossier(dossier, MATCH, kev)
+    _, _, scores = kev.calls[0]
     question = (
         "How much does this news change how many chances Arsenal FC {} in this Match? News: Saka is out for a month"
     )
@@ -200,16 +200,16 @@ def test_question_text_and_levels():
 
 def test_question_names_use_the_factor_position_in_the_dossier():
     dossier = match_dossier(home=[factor(misses="no"), factor(summary="second")])
-    jev = FakeJev()
-    score_dossier(dossier, MATCH, jev)
-    assert sorted(jev.calls[0][2]) == ["home1_attack", "home1_defence"]
+    kev = FakeKev()
+    score_dossier(dossier, MATCH, kev)
+    assert sorted(kev.calls[0][2]) == ["home1_attack", "home1_defence"]
 
 
 def test_state_has_the_news_the_match_and_todays_date():
     dossier = match_dossier(home=[factor()], away=[factor(player="Palmer")])
-    jev = FakeJev()
-    score_dossier(dossier, MATCH, jev)
-    state = jev.calls[0][0]
+    kev = FakeKev()
+    score_dossier(dossier, MATCH, kev)
+    state = kev.calls[0][0]
     assert state["match"] == {
         "home": "Arsenal FC",
         "away": "Chelsea FC",
@@ -223,14 +223,14 @@ def test_state_has_the_news_the_match_and_todays_date():
 
 
 def test_today_can_be_given():
-    jev = FakeJev()
-    score_dossier(match_dossier(home=[factor()]), MATCH, jev, today=date(2026, 10, 24))
-    assert jev.calls[0][0]["match"]["today"] == "2026-10-24"
+    kev = FakeKev()
+    score_dossier(match_dossier(home=[factor()]), MATCH, kev, today=date(2026, 10, 24))
+    assert kev.calls[0][0]["match"]["today"] == "2026-10-24"
 
 
 def test_impacts_follow_the_levels_asked():
     dossier = match_dossier(home=[factor()], away=[factor(kind="return", misses="no", player="Palmer")])
-    jev = FakeJev(
+    kev = FakeKev(
         scores={
             "home0_attack": [0, 0, 1, 0],
             "home0_defence": [0.5, 0.5, 0, 0],
@@ -238,7 +238,7 @@ def test_impacts_follow_the_levels_asked():
             "away0_defence": [0, 0, 0, 1],
         }
     )
-    home, away = score_dossier(dossier, MATCH, jev)
+    home, away = score_dossier(dossier, MATCH, kev)
     assert home.side == "home" and home.factor == dossier.home.factors[0]
     assert home.attack_mult == pytest.approx(0.92)
     assert home.concede_mult == pytest.approx(1.015)
@@ -250,8 +250,8 @@ def test_impacts_follow_the_levels_asked():
 
 def test_start_chance_softens_a_weakening_factor():
     dossier = match_dossier(home=[factor(kind="doubtful", misses="likely")])
-    jev = FakeJev(scores={"home0_attack": [0, 0, 0, 1], "home0_defence": [0, 0, 0, 1]}, nouls={"home0_starts": 0.6})
-    [impact] = score_dossier(dossier, MATCH, jev)
+    kev = FakeKev(scores={"home0_attack": [0, 0, 0, 1], "home0_defence": [0, 0, 0, 1]}, nouls={"home0_starts": 0.6})
+    [impact] = score_dossier(dossier, MATCH, kev)
     assert impact.p_start == pytest.approx(0.6)
     assert impact.attack_mult == pytest.approx(1 - 0.15 * 0.4)
     assert impact.concede_mult == pytest.approx(1 + 0.15 * 0.4)
@@ -260,32 +260,32 @@ def test_start_chance_softens_a_weakening_factor():
 def test_start_chance_scales_a_boosting_factor_by_the_chance_he_plays():
     """A return or streak only helps if the player plays, so the effect shrinks as the start chance falls."""
     dossier = match_dossier(home=[factor(kind="return", misses="likely", player="Haaland")])
-    jev = FakeJev(scores={"home0_attack": [0, 0, 0, 1], "home0_defence": [0, 0, 0, 1]}, nouls={"home0_starts": 0.25})
-    [impact] = score_dossier(dossier, MATCH, jev)
+    kev = FakeKev(scores={"home0_attack": [0, 0, 0, 1], "home0_defence": [0, 0, 0, 1]}, nouls={"home0_starts": 0.25})
+    [impact] = score_dossier(dossier, MATCH, kev)
     assert impact.attack_mult == pytest.approx(1 + 0.10 * 0.25)
     assert impact.concede_mult == pytest.approx(1 - 0.10 * 0.25)
 
 
-def test_a_missing_answer_is_a_jev_failure():
+def test_a_missing_answer_is_a_kev_failure():
     class Silent:
         def ask(self, state, nouls, scores):
-            return JevAnswers(nouls={}, score_probabilities={})
+            return KevAnswers(nouls={}, score_probabilities={})
 
-    with pytest.raises(JevFailed, match="home0_attack"):
+    with pytest.raises(KevFailed, match="home0_attack"):
         score_dossier(match_dossier(home=[factor()]), MATCH, Silent())
 
 
-def test_wrong_number_of_levels_is_a_jev_failure():
-    with pytest.raises(JevFailed, match="levels"):
-        score_dossier(match_dossier(home=[factor()]), MATCH, FakeJev(scores={"home0_attack": [0.5, 0.5]}))
+def test_wrong_number_of_levels_is_a_kev_failure():
+    with pytest.raises(KevFailed, match="levels"):
+        score_dossier(match_dossier(home=[factor()]), MATCH, FakeKev(scores={"home0_attack": [0.5, 0.5]}))
 
 
-def test_jev_failure_propagates():
+def test_kev_failure_propagates():
     class Down:
         def ask(self, state, nouls, scores):
-            raise JevFailed("down")
+            raise KevFailed("down")
 
-    with pytest.raises(JevFailed, match="down"):
+    with pytest.raises(KevFailed, match="down"):
         score_dossier(match_dossier(home=[factor()]), MATCH, Down())
 
 
@@ -293,7 +293,7 @@ def test_jev_failure_propagates():
 
 
 def answers(**by_name) -> dict:
-    return {"model": "jev-1.13.0", "usage": {"input_tokens": 10, "output_tokens": 2}, "answers": by_name}
+    return {"model": "kev-1.13.0", "usage": {"input_tokens": 10, "output_tokens": 2}, "answers": by_name}
 
 
 def noul(p: float) -> dict:
@@ -322,11 +322,11 @@ class Api:
         return httpx2.Response(200, json=self.body)
 
 
-def jev_over(api: Api) -> TypeSafeJev:
+def kev_over(api: Api) -> LocalKev:
     client = TypeSafeClient(
         api_key="secret", transport=httpx2.MockTransport(api), compression=False, retry=RetryPolicy(max_retries=0)
     )
-    return TypeSafeJev("secret", "jev-1.13.0", client=client)
+    return LocalKev("http://127.0.0.1:8009", "kev-1.13.0", client=client)
 
 
 QUESTIONS = {"s1": ("How much?", list(LEVELS))}
@@ -334,12 +334,12 @@ QUESTIONS = {"s1": ("How much?", list(LEVELS))}
 
 def test_adapter_sends_noul_and_score_questions_and_maps_the_answers():
     api = Api(answers(n1=noul(0.7), s1=score({"0": 0.1, "1": 0.2, "2": 0.6, "3": 0.1})))
-    got = jev_over(api).ask({"match": "x"}, {"n1": "Will he start?"}, QUESTIONS)
-    assert got == JevAnswers(nouls={"n1": 0.7}, score_probabilities={"s1": [0.1, 0.2, 0.6, 0.1]})
+    got = kev_over(api).ask({"match": "x"}, {"n1": "Will he start?"}, QUESTIONS)
+    assert got == KevAnswers(nouls={"n1": 0.7}, score_probabilities={"s1": [0.1, 0.2, 0.6, 0.1]})
     [request] = api.requests
     body = json.loads(request.content)
     assert body["state"] == {"match": "x"}
-    assert body["model"] == "jev-1.13.0"
+    assert body["model"] == "kev-1.13.0"
     assert body["questions"]["n1"] == {"type": "noul", "instructions": "Will he start?"}
     assert body["questions"]["s1"] == {"type": "score", "instructions": "How much?", "criteria": list(LEVELS)}
     assert request.headers["authorization"] == "Bearer secret"
@@ -347,39 +347,38 @@ def test_adapter_sends_noul_and_score_questions_and_maps_the_answers():
 
 def test_adapter_orders_probabilities_by_level_number_not_by_arrival():
     api = Api(answers(s1=score({"3": 0.1, "2": 0.6, "1": 0.2, "0": 0.1})))
-    assert jev_over(api).ask({}, {}, QUESTIONS).score_probabilities == {"s1": [0.1, 0.2, 0.6, 0.1]}
+    assert kev_over(api).ask({}, {}, QUESTIONS).score_probabilities == {"s1": [0.1, 0.2, 0.6, 0.1]}
 
 
 def test_adapter_treats_a_missing_level_as_zero_and_renormalises():
     api = Api(answers(s1=score({"0": 0.2, "2": 0.6})))
-    got = jev_over(api).ask({}, {}, QUESTIONS).score_probabilities["s1"]
+    got = kev_over(api).ask({}, {}, QUESTIONS).score_probabilities["s1"]
     assert got == pytest.approx([0.25, 0.0, 0.75, 0.0])
 
 
 def test_adapter_rejects_levels_it_did_not_ask_for():
     api = Api(answers(s1=score({"0": 0.5, "4": 0.5})))
-    with pytest.raises(JevFailed, match="s1"):
-        jev_over(api).ask({}, {}, QUESTIONS)
+    with pytest.raises(KevFailed, match="s1"):
+        kev_over(api).ask({}, {}, QUESTIONS)
 
 
 def test_adapter_fails_when_a_question_is_unanswered():
-    with pytest.raises(JevFailed, match="n1"):
-        jev_over(Api(answers())).ask({}, {"n1": "Will he start?"}, {})
+    with pytest.raises(KevFailed, match="n1"):
+        kev_over(Api(answers())).ask({}, {"n1": "Will he start?"}, {})
 
 
 @pytest.mark.parametrize("status", [401, 422, 400])
-def test_adapter_turns_sdk_errors_into_jev_failures(status):
-    with pytest.raises(JevFailed) as err:
-        jev_over(Api(status=status)).ask({}, {"n1": "q"}, {})
+def test_adapter_turns_sdk_errors_into_kev_failures(status):
+    with pytest.raises(KevFailed) as err:
+        kev_over(Api(status=status)).ask({}, {"n1": "q"}, {})
     assert "secret" not in str(err.value)
 
 
 def test_adapter_fails_on_an_unreadable_response():
-    with pytest.raises(JevFailed):
-        jev_over(Api({"answers": "nope"})).ask({}, {"n1": "q"}, {})
+    with pytest.raises(KevFailed):
+        kev_over(Api({"answers": "nope"})).ask({}, {"n1": "q"}, {})
 
 
-def test_adapter_with_a_blank_key_is_a_jev_failure_not_a_crash(monkeypatch):
-    monkeypatch.delenv("TYPESAFE_API_KEY", raising=False)
-    with pytest.raises(JevFailed):
-        TypeSafeJev("", "jev-1.13.0").ask({}, {"n1": "q"}, {})
+def test_a_kev_server_that_is_not_running_says_how_to_start_it():
+    with pytest.raises(KevFailed, match="not running at http://127.0.0.1:1.*kev-serve"):
+        LocalKev("http://127.0.0.1:1", "kev-4b", timeout=2).ask({}, {"n1": "q"}, {})

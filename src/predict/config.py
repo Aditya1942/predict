@@ -14,9 +14,9 @@ class Settings(BaseSettings):
 
     football_data_org_token: str
     odds_api_key: str = ""
-    typesafe_api_key: str = ""
     claude_model: str = "claude-opus-5-5"
-    jev_model: str = "jev-1.13.0"
+    kev_url: str = "http://127.0.0.1:8009"  # the local Kev server (scripts/kev-serve.sh); empty turns Kev off
+    kev_model: str = "kev-4b"
     predict_home: Path = DEFAULT_HOME
 
     @field_validator("predict_home")

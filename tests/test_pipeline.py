@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from predict.domain import MARKET_IDS, Competition, Prediction, ProjectedGoals
-from predict.errors import JevFailed, MatchNotFound, PredictionLocked, ResearchFailed, SourceError, TeamNotFound
+from predict.errors import KevFailed, MatchNotFound, PredictionLocked, ResearchFailed, SourceError, TeamNotFound
 from predict.model.markets import market_probabilities
 from predict.model.scoreline import scoreline_matrix
 from predict.news.adjust import apply_impacts
@@ -15,7 +15,7 @@ from tests.helpers import (
     FakeDossiers,
     FakeFdo,
     FakeOdds,
-    StubJev,
+    StubKev,
     StubRater,
     make_dossier,
     make_factor,
@@ -52,10 +52,10 @@ def store():
 
 
 CLAUDE = "claude-opus-5-5"
-JEV = "jev-1.13.0"
+KEV = "kev-1.13.0"
 
 
-def predictor(matches, store, *, rater=None, now=NOW, odds=None, dossiers=None, jev=None) -> Predictor:
+def predictor(matches, store, *, rater=None, now=NOW, odds=None, dossiers=None, kev=None) -> Predictor:
     """`now` is a fixed time, or a callable for a clock that moves."""
     return Predictor(
         FakeFdo(matches),
@@ -64,9 +64,9 @@ def predictor(matches, store, *, rater=None, now=NOW, odds=None, dossiers=None, 
         store,
         odds,
         dossiers or FakeDossiers(make_dossier(created_at=NOW, model=CLAUDE)),
-        jev,
+        kev,
         CLAUDE,
-        JEV,
+        KEV,
         now=now if callable(now) else lambda: now,
     )
 
@@ -95,7 +95,7 @@ def test_find_match_one_team_returns_earliest(store):
 def test_find_match_looks_from_today_for_the_search_window(store):
     fdo = FakeFdo([make_match(ARSENAL, CHELSEA, kickoff=days(3))])
     resolver = TeamResolver(TEAMS, Aliases.load())
-    p = Predictor(fdo, StubRater(), resolver, store, None, FakeDossiers(), None, CLAUDE, JEV, now=lambda: NOW)
+    p = Predictor(fdo, StubRater(), resolver, store, None, FakeDossiers(), None, CLAUDE, KEV, now=lambda: NOW)
     p.find_match("arsenal", never)
     assert fdo.upcoming_calls == [(ARSENAL.id, NOW.date(), NOW.date() + timedelta(days=60))]
 
@@ -175,7 +175,7 @@ def test_kickoff_passing_during_news_locks_the_prediction_and_saves_nothing(stor
 
     dossiers = SlowDossiers(make_dossier(created_at=NOW, model=CLAUDE))
     with pytest.raises(PredictionLocked) as caught:
-        predictor([match], store, now=lambda: clock[0], dossiers=dossiers, jev=StubJev()).predict(match)
+        predictor([match], store, now=lambda: clock[0], dossiers=dossiers, kev=StubKev()).predict(match)
     assert caught.value.match == match
     assert store.all_predictions() == []
 
@@ -300,7 +300,7 @@ def test_news_moves_the_projected_goals_and_is_saved(store):
     match = make_match(ARSENAL, CHELSEA, kickoff=days(3), id=42)
     dossiers = FakeDossiers(news_dossier(**SAKA_OUT))
     p = predictor(
-        [match], store, rater=StubRater(ProjectedGoals(home=1.9, away=0.9)), dossiers=dossiers, jev=StubJev(SAKA_MAJOR)
+        [match], store, rater=StubRater(ProjectedGoals(home=1.9, away=0.9)), dossiers=dossiers, kev=StubKev(SAKA_MAJOR)
     )
     saved = p.predict(match)
 
@@ -313,36 +313,36 @@ def test_news_moves_the_projected_goals_and_is_saved(store):
     assert saved.projected.away > saved.projected_base.away
     adjusted = market_probabilities(scoreline_matrix(saved.projected.home, saved.projected.away))
     assert saved.probabilities == adjusted
-    assert (saved.claude_model, saved.jev_model) == (CLAUDE, JEV)
+    assert (saved.claude_model, saved.kev_model) == (CLAUDE, KEV)
     assert store.predictions_for_match(42) == [saved]  # impacts and the news fields are saved with it
 
 
 def test_news_with_nothing_to_score_is_still_applied(store):
     match = make_match(ARSENAL, CHELSEA, kickoff=days(3))
-    jev = StubJev()
-    saved = predictor([match], store, dossiers=FakeDossiers(news_dossier()), jev=jev).predict(match)
+    kev = StubKev()
+    saved = predictor([match], store, dossiers=FakeDossiers(news_dossier()), kev=kev).predict(match)
     assert saved.news_applied is True
     assert saved.impacts == []
     assert saved.projected == saved.projected_base
-    assert jev.states == []  # no factors, so Jev is not asked
+    assert kev.states == []  # no factors, so Kev is not asked
 
 
 def test_the_dossier_is_asked_for_with_fresh_and_the_chosen_model(store):
     match = make_match(ARSENAL, CHELSEA, kickoff=days(3))
     dossiers = FakeDossiers(news_dossier())
-    p = predictor([match], store, dossiers=dossiers, jev=StubJev())
+    p = predictor([match], store, dossiers=dossiers, kev=StubKev())
     p.predict(match)
     p.predict(match, fresh=True, model="claude-sonnet-5-5")
     assert dossiers.calls == [(match, False, CLAUDE), (match, True, "claude-sonnet-5-5")]
 
 
-def test_jev_is_told_todays_date_not_the_dossiers(store):
+def test_kev_is_told_todays_date_not_the_dossiers(store):
     """A reused dossier can be from before midnight."""
     match = make_match(ARSENAL, CHELSEA, kickoff=days(3))
     dossier = make_dossier(created_at=NOW - timedelta(hours=13), model=CLAUDE, **SAKA_OUT)  # 21 Oct 23:00
-    jev = StubJev()
-    predictor([match], store, dossiers=FakeDossiers(dossier), jev=jev).predict(match)
-    assert jev.states[0]["match"]["today"] == "2026-10-22"
+    kev = StubKev()
+    predictor([match], store, dossiers=FakeDossiers(dossier), kev=kev).predict(match)
+    assert kev.states[0]["match"]["today"] == "2026-10-22"
 
 
 @pytest.mark.parametrize(
@@ -354,7 +354,7 @@ def test_jev_is_told_todays_date_not_the_dossiers(store):
 )
 def test_research_failing_falls_back_to_the_stats_model(store, failure):
     match = make_match(ARSENAL, CHELSEA, kickoff=days(3), id=42)
-    saved = predictor([match], store, dossiers=FakeDossiers(error=failure), jev=StubJev()).predict(match)
+    saved = predictor([match], store, dossiers=FakeDossiers(error=failure), kev=StubKev()).predict(match)
     assert saved.id is not None
     assert saved.news_applied is False
     assert saved.news_note == (failure.reason if isinstance(failure, ResearchFailed) else str(failure))
@@ -369,31 +369,31 @@ def test_research_failing_falls_back_to_the_stats_model(store, failure):
 def test_a_usage_limit_suggests_a_cheaper_model(store):
     match = make_match(ARSENAL, CHELSEA, kickoff=days(3))
     dossiers = FakeDossiers(error=ResearchFailed("Claude research failed: usage limit reached"))
-    saved = predictor([match], store, dossiers=dossiers, jev=StubJev()).predict(match)
+    saved = predictor([match], store, dossiers=dossiers, kev=StubKev()).predict(match)
     assert saved.news_applied is False
     assert "usage limit reached" in saved.news_note
     assert "rerun with --model claude-sonnet-5-5" in saved.news_note
     assert set(saved.probabilities) == set(MARKET_IDS)
 
 
-def test_jev_failing_falls_back_to_the_stats_model(store):
+def test_kev_failing_falls_back_to_the_stats_model(store):
     match = make_match(ARSENAL, CHELSEA, kickoff=days(3), id=42)
-    jev = StubJev(error=JevFailed("Jev request failed: HTTP 500"))
-    saved = predictor([match], store, dossiers=FakeDossiers(news_dossier(**SAKA_OUT)), jev=jev).predict(match)
+    kev = StubKev(error=KevFailed("Kev request failed: HTTP 500"))
+    saved = predictor([match], store, dossiers=FakeDossiers(news_dossier(**SAKA_OUT)), kev=kev).predict(match)
     assert saved.news_applied is False
-    assert saved.news_note == "Jev request failed: HTTP 500"
+    assert saved.news_note == "Kev request failed: HTTP 500"
     assert saved.impacts == []
     assert saved.projected == saved.projected_base
-    assert (saved.claude_model, saved.jev_model) == (None, None)
+    assert (saved.claude_model, saved.kev_model) == (None, None)
     assert store.predictions_for_match(42) == [saved]
 
 
-def test_without_a_jev_key_news_is_not_applied_and_claude_is_not_run(store):
+def test_with_kev_off_news_is_not_applied_and_claude_is_not_run(store):
     match = make_match(ARSENAL, CHELSEA, kickoff=days(3))
     dossiers = FakeDossiers(news_dossier(**SAKA_OUT))
-    saved = predictor([match], store, dossiers=dossiers, jev=None).predict(match)
+    saved = predictor([match], store, dossiers=dossiers, kev=None).predict(match)
     assert saved.news_applied is False
-    assert saved.news_note == "no TYPESAFE_API_KEY set"
+    assert saved.news_note == "Kev turned off (KEV_URL is empty)"
     assert dossiers.calls == []
 
 
@@ -401,7 +401,7 @@ def test_locked_match_does_not_research(store):
     match = make_match(ARSENAL, CHELSEA, kickoff=NOW)
     dossiers = FakeDossiers(news_dossier())
     with pytest.raises(PredictionLocked):
-        predictor([match], store, dossiers=dossiers, jev=StubJev()).predict(match)
+        predictor([match], store, dossiers=dossiers, kev=StubKev()).predict(match)
     assert dossiers.calls == []
 
 

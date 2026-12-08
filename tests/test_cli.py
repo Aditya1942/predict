@@ -20,7 +20,7 @@ from predict.wiring import Services
 from tests.helpers import (
     FakeDossiers,
     FakeFdo,
-    StubJev,
+    StubKev,
     StubRater,
     make_dossier,
     make_factor,
@@ -52,7 +52,7 @@ def services_for():
     """Builds Services over fakes; every Store is closed after the test."""
     stores: list[Store] = []
 
-    def make(matches, *, now=NOW, clock=None, rater=None, dossiers=None, jev=None, statuses=None) -> Services:
+    def make(matches, *, now=NOW, clock=None, rater=None, dossiers=None, kev=None, statuses=None) -> Services:
         store = Store(":memory:")
         stores.append(store)
         fdo = FakeFdo(matches, statuses)
@@ -71,9 +71,9 @@ def services_for():
                 store,
                 None,
                 dossiers or FakeDossiers(make_dossier(created_at=now, model="claude-opus-5-5")),
-                jev,
+                kev,
                 "claude-opus-5-5",
-                "jev-1.13.0",
+                "kev-1.13.0",
                 now=clock or (lambda: now),
             ),
         )
@@ -137,7 +137,7 @@ def test_share_still_prints_when_there_is_no_clipboard(monkeypatch, capsys, serv
 def test_fresh_and_model_reach_the_dossier_service(services_for):
     match = make_match(CHELSEA, ARSENAL, kickoff=NOW + timedelta(days=3))
     dossiers = FakeDossiers(make_dossier(created_at=NOW, model="claude-sonnet-5-5"))
-    services = services_for([match], dossiers=dossiers, jev=StubJev())
+    services = services_for([match], dossiers=dossiers, kev=StubKev())
     assert main(["Arsenal v Chelsea", "--fresh", "--model", "claude-sonnet-5-5"], services) == 0
     assert main(["Arsenal v Chelsea"], services) == 0
     assert [(fresh, model) for _, fresh, model in dossiers.calls] == [
@@ -150,9 +150,9 @@ def test_news_is_shown_in_the_full_view(capsys, services_for):
     saka = make_factor("absence", "Saka", sources=("https://example.com/saka",))
     dossier = make_dossier(away=(saka,), created_at=NOW, model="claude-opus-5-5")
     major = [0.0, 0.0, 0.0, 1.0]
-    jev = StubJev({"away0_attack": major, "away0_defence": major})
+    kev = StubKev({"away0_attack": major, "away0_defence": major})
     services = services_for(
-        [make_match(CHELSEA, ARSENAL, kickoff=NOW + timedelta(days=3))], dossiers=FakeDossiers(dossier), jev=jev
+        [make_match(CHELSEA, ARSENAL, kickoff=NOW + timedelta(days=3))], dossiers=FakeDossiers(dossier), kev=kev
     )
     assert main(["Arsenal v Chelsea"], services) == 0
     out = capsys.readouterr().out
@@ -161,10 +161,10 @@ def test_news_is_shown_in_the_full_view(capsys, services_for):
     assert "news applied ✓" in out
 
 
-def test_news_not_applied_without_a_jev_key_is_said_in_the_footer(capsys, services_for):
+def test_news_not_applied_with_kev_off_is_said_in_the_footer(capsys, services_for):
     services = services_for([make_match(CHELSEA, ARSENAL, kickoff=NOW + timedelta(days=3))])
     assert main(["Arsenal v Chelsea"], services) == 0
-    assert "⚠️ news not applied (no TYPESAFE_API_KEY set)" in capsys.readouterr().out
+    assert "⚠️ news not applied (Kev turned off (KEV_URL is empty))" in capsys.readouterr().out
 
 
 def test_an_anthropic_api_key_in_the_environment_is_warned_about(monkeypatch, capsys, services_for):

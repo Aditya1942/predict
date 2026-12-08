@@ -18,7 +18,7 @@ from predict.domain import (
     TeamRating,
 )
 from predict.errors import OddsUnavailable
-from predict.news.scoring import JevAnswers
+from predict.news.scoring import KevAnswers
 from predict.ratings import RatedMatch
 from predict.sources.football_data_org import MatchStatus
 from predict.sources.odds_api import OddsSnapshot
@@ -163,19 +163,19 @@ class FakeDossiers:
         return self.dossier
 
 
-class StubJev:
-    """Jev stand-in: each question is answered by `scores` (by name) or level 0, "no real change"; or raises `error`."""
+class StubKev:
+    """Kev stand-in: each question is answered by `scores` (by name) or level 0, "no real change"; or raises `error`."""
 
     def __init__(self, scores: dict[str, list[float]] | None = None, *, error: Exception | None = None) -> None:
         self.scores = scores or {}
         self.error = error
         self.states: list[dict] = []
 
-    def ask(self, state: dict, nouls: dict[str, str], scores: dict[str, tuple[str, list[str]]]) -> JevAnswers:
+    def ask(self, state: dict, nouls: dict[str, str], scores: dict[str, tuple[str, list[str]]]) -> KevAnswers:
         self.states.append(state)
         if self.error is not None:
             raise self.error
-        return JevAnswers(
+        return KevAnswers(
             nouls={name: 0.5 for name in nouls},
             score_probabilities={name: self.scores.get(name, [1.0, 0.0, 0.0, 0.0]) for name in scores},
         )

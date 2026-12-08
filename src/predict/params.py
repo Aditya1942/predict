@@ -28,7 +28,7 @@ TEAM_LINES = (0.5, 1.5, 2.5)
 
 # News
 NEWS_CAP = (0.75, 1.25)
-# Multipliers on a team's goals (attack) and on its opponent's goals (concede), by Jev's 4 impact levels:
+# Multipliers on a team's goals (attack) and on its opponent's goals (concede), by Kev's 4 impact levels:
 # no real change, small, clear, major. Weakening news is an absence, doubt, rotation or cold streak;
 # boosting news is a return or hot streak.
 ATTACK_WEAKEN = (1.00, 0.97, 0.92, 0.85)

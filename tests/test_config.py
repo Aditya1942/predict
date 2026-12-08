@@ -39,7 +39,7 @@ def folders(monkeypatch, tmp_path):
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.chdir(cwd)
-    for name in ("FOOTBALL_DATA_ORG_TOKEN", "ODDS_API_KEY", "TYPESAFE_API_KEY"):
+    for name in ("FOOTBALL_DATA_ORG_TOKEN", "ODDS_API_KEY", "KEV_URL"):
         monkeypatch.delenv(name, raising=False)
     return home / ".predict", cwd
 
@@ -59,7 +59,7 @@ def test_settings_are_read_from_the_dot_env_in_the_working_directory(folders):
 
 def test_the_working_directory_dot_env_wins_and_the_home_one_fills_the_rest(folders):
     predict_home, cwd = folders
-    _env_file(predict_home, "FOOTBALL_DATA_ORG_TOKEN=from-home", "TYPESAFE_API_KEY=typesafe")
+    _env_file(predict_home, "FOOTBALL_DATA_ORG_TOKEN=from-home", "KEV_URL=http://127.0.0.1:9000")
     _env_file(cwd, "FOOTBALL_DATA_ORG_TOKEN=from-cwd")
     loaded = Settings()
-    assert (loaded.football_data_org_token, loaded.typesafe_api_key) == ("from-cwd", "typesafe")
+    assert (loaded.football_data_org_token, loaded.kev_url) == ("from-cwd", "http://127.0.0.1:9000")
