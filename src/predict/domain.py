@@ -244,6 +244,7 @@ class Prediction(_Frozen):
     news_applied: bool = False
     news_note: str | None = None
     claude_model: str | None = None
+    ratings_note: str | None = None  # set when the stats model ran with weaker ratings than usual, saying why
     # Predictions saved before Kev replaced Jev name the hosted Jev model under `jev_model`.
     kev_model: str | None = Field(default=None, validation_alias=AliasChoices("kev_model", "jev_model"))
 

@@ -54,6 +54,7 @@ class RatedMatch(BaseModel):
     away: TeamRating
     base: LeagueBase
     projected: ProjectedGoals
+    ratings_note: str | None = None  # set when the ratings are weaker than usual, saying why
 
 
 @dataclass(frozen=True)
@@ -88,6 +89,9 @@ class RatingsService:
         self._now = now
 
     def rate_match(self, match: Match) -> RatedMatch:
+        """Both teams' ratings and Projected Goals. A Champions League Match goes ahead without Elo when ClubElo fails:
+        top-5 teams keep their league ratings, others are average, and `ratings_note` says so."""
+        note = None
         if match.competition.is_league:
             league = self._league(match.competition, match.kickoff)
             home = self._league_team(match.home, match, league)
@@ -95,14 +99,22 @@ class RatingsService:
             base = league.base
         else:
             # ClubElo has no ratings for the future, so a Match still to come uses today's.
-            elo_rows = self._clubelo.ratings(min(match.kickoff.date(), self._now().date()))
+            elo_rows: dict[str, ClubEloRow] | None
+            try:
+                elo_rows = self._clubelo.ratings(min(match.kickoff.date(), self._now().date()))
+            except SourceError as failed:
+                elo_rows, note = None, f"ClubElo {failed.detail}: teams not compared across leagues"
             member_of = self._leagues_of((match.home, match.away))
             leagues: dict[Competition, _League] = {}
             home = self._cl_team(match.home, match, elo_rows, member_of, leagues)
             away = self._cl_team(match.away, match, elo_rows, member_of, leagues)
             base = CL_BASE
         return RatedMatch(
-            home=home, away=away, base=base, projected=projected_goals(home, away, base, neutral=match.neutral)
+            home=home,
+            away=away,
+            base=base,
+            projected=projected_goals(home, away, base, neutral=match.neutral),
+            ratings_note=note,
         )
 
     def _league(self, comp: Competition, kickoff: datetime) -> _League:
@@ -136,7 +148,7 @@ class RatingsService:
         self,
         team: Team,
         match: Match,
-        elo_rows: dict[str, ClubEloRow],
+        elo_rows: dict[str, ClubEloRow] | None,
         member_of: dict[int, Competition],
         leagues: dict[Competition, _League],
     ) -> TeamRating:
@@ -145,9 +157,13 @@ class RatingsService:
             if comp not in leagues:
                 leagues[comp] = self._league(comp, match.kickoff)
             rating = self._league_team(team, match, leagues[comp])
+            if elo_rows is None:
+                return rating
             return rating.model_copy(update={"elo": self._clubelo.league_elo(elo_rows, comp.clubelo_country)})
-        club = self._resolver.find_in_source("clubelo", team, elo_rows)
         form = self._form(team, match, {Competition.CL: CL_MEAN_GOALS}, {})
+        if elo_rows is None:
+            return combine(_NEUTRAL, form)
+        club = self._resolver.find_in_source("clubelo", team, elo_rows)
         return combine(_NEUTRAL, form).model_copy(update={"elo": elo_rows[club].elo})
 
     def _leagues_of(self, teams: Sequence[Team]) -> dict[int, Competition]:

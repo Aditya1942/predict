@@ -94,8 +94,9 @@ class FakeFdo:
 class StubRater:
     """Rates every Match the same way, so a test controls the Projected Goals."""
 
-    def __init__(self, projected: ProjectedGoals | None = None) -> None:
+    def __init__(self, projected: ProjectedGoals | None = None, *, ratings_note: str | None = None) -> None:
         self.projected = projected or ProjectedGoals(home=1.7, away=1.1)
+        self.ratings_note = ratings_note
         self.rated: list[Match] = []
 
     def rate_match(self, match: Match) -> RatedMatch:
@@ -106,6 +107,7 @@ class StubRater:
             away=rating,
             base=LeagueBase(home_goals=1.5, away_goals=1.2),
             projected=self.projected,
+            ratings_note=self.ratings_note,
         )
 
 

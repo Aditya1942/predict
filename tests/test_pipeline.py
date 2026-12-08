@@ -412,3 +412,10 @@ def test_share_marks_the_prediction_shared_now(store):
     shared = p.predict(match, share=True)
     assert shared.shared_at == NOW
     assert store.predictions_for_match(42)[1].shared_at == NOW
+
+
+def test_a_weaker_rating_is_saved_with_its_reason(store):
+    match = make_match(ARSENAL, CHELSEA, kickoff=days(3))
+    saved = predictor([match], store, rater=StubRater(ratings_note="ClubElo down")).predict(match)
+    assert saved.ratings_note == "ClubElo down"
+    assert predictor([match], store).predict(match).ratings_note is None

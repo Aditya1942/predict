@@ -130,6 +130,8 @@ def _print_footer(console: Console, p: Prediction) -> None:
     scorer = "Jev" if (p.kev_model or "").startswith("jev") else "Kev"  # older Predictions were scored by hosted Jev
     models = [f"{name} {model}" for name, model in (("Claude", p.claude_model), (scorer, p.kev_model)) if model]
     console.print(Text(" · ".join([status, *models]), style="dim"))
+    if p.ratings_note:
+        console.print(Text(f"⚠️ {p.ratings_note}", style="dim"))
     if p.bookmaker is None and p.odds_note:
         console.print(Text(f"Bookmaker odds unavailable: {p.odds_note}", style="dim"))
     if p.bookmaker is not None and p.credits_remaining is not None:

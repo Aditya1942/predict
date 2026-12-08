@@ -128,6 +128,7 @@ class Predictor:
             match=match,
             created_at=saved_at,
             projected_base=rated.projected,
+            ratings_note=rated.ratings_note,
             projected=projected,
             probabilities=probabilities,
             shared_at=saved_at if share else None,

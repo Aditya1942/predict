@@ -417,3 +417,8 @@ def test_log_view_says_when_there_is_nothing_yet():
 
 def test_log_view_is_plain_text():
     assert "\x1b" not in log_view(log_summary(hot_takes=(1, 2)))
+
+
+def test_full_view_warns_when_the_ratings_are_weaker_than_usual():
+    text = full_view(prediction(ratings_note="ClubElo unavailable: teams not compared across leagues"), IST)
+    assert "⚠️ ClubElo unavailable: teams not compared across leagues" in text

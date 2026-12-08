@@ -119,12 +119,15 @@ class FakeUnderstat:
 
 
 class FakeClubElo:
-    def __init__(self, rows: list[ClubEloRow] | None = None) -> None:
+    def __init__(self, rows: list[ClubEloRow] | None = None, *, down: bool = False) -> None:
         self._rows = {r.club: r for r in rows or []}
+        self._down = down
         self.calls: list[date] = []
 
     def ratings(self, on: date) -> dict[str, ClubEloRow]:
         self.calls.append(on)
+        if self._down:
+            raise SourceError("clubelo", "unavailable and no saved ratings")
         return dict(self._rows)
 
     def league_elo(self, rows: dict[str, ClubEloRow], country: str) -> float:
@@ -303,6 +306,17 @@ def test_cl_top_five_team_gets_its_league_mean_elo_and_the_other_team_its_own():
     assert sorted(understat.calls) == [(PL, 2025), (PL, 2026)]  # Arsenal's league only
     assert clubelo.calls == [NOW.date()]  # the kickoff is in the future: ClubElo is asked for today
     assert rated.projected.home > rated.projected.away > 0  # Arsenal: stronger Elo and stronger league ratings
+
+
+def test_cl_without_clubelo_goes_ahead_without_elo_and_says_so():
+    rated = service(clubelo=FakeClubElo(down=True)).rate_match(cl_match())
+    assert rated.home.elo is None and rated.away.elo is None
+    assert rated.projected.home > 0 and rated.projected.away > 0
+    assert rated.ratings_note is not None and "ClubElo" in rated.ratings_note
+
+
+def test_a_rated_match_with_clubelo_has_no_ratings_note():
+    assert service().rate_match(cl_match()).ratings_note is None
 
 
 def test_cl_asks_clubelo_for_the_kickoff_date_once_it_is_in_the_past():
