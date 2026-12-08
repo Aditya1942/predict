@@ -1,0 +1,5 @@
+# Fine-tuned kev-4b (main). Trained on Modal with vendor/kev/kev_modal.py (see .scratch/kev-finetune-build/issues/
+# 08 and 09 for the exact command); run_dir is the pulled run (reports, rows.json, checkpoint).
+kind = "kev"
+seed = 0
+run_dir = "/Volumes/KINGSTON/kev-lab/runs/kev-football-v1"

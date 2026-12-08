@@ -1,0 +1,4 @@
+# LightGBM baseline (main): four models on the State fields, Optuna-tuned on development, temperature on calibration.
+kind = "lgbm"
+seed = 0
+trials = 50

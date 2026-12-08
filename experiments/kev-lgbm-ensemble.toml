@@ -1,0 +1,4 @@
+# Linear pool of calibrated Kev main and LightGBM main; one weight per question chosen on development.
+kind = "ensemble"
+kev = "kev-football-v1"
+lgbm = "lgbm-main"

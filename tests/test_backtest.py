@@ -492,6 +492,8 @@ def test_main_needs_a_season(capsys):
 
 def test_couk_aliases_point_at_real_understat_names():
     by_league = json.loads((FIXTURES / "understat_team_names.json").read_text())
-    understat_names = {name for names in by_league.values() for name in names}
+    # Names of teams no longer in these leagues, seen on Understat by the odds-join research (EPL 2014/15).
+    historical = {"Queens Park Rangers"}
+    understat_names = {name for names in by_league.values() for name in names} | historical
     targets = Aliases.load().source["football_data_couk"].values()
     assert set(targets) <= understat_names, sorted(set(targets) - understat_names)

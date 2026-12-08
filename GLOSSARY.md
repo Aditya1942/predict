@@ -107,3 +107,45 @@ _Avoid_: Win, correct, success
 **Hit Rate**:
 Hits divided by scored Markets in the Prediction Log, reported per Market.
 _Avoid_: Accuracy, win rate, winning ratio
+
+## Match Features
+
+**npxG**:
+xG with penalty shots removed.
+_Avoid_: Non-penalty expected goals, open-play xG
+
+**PPDA**:
+Opponent passes allowed per defensive action in the opponent's half; lower means more intense pressing.
+_Avoid_: Pressing score, press rate
+
+**Deep Share**:
+A team's share of completed passes into the area near the opponent's goal, out of both teams' such passes; a stand-in for territorial dominance.
+_Avoid_: Field Tilt (not what is measured), territory
+
+**Pi-rating**:
+A team's expected goal difference against an average league opponent, kept separately for home and away and updated after every Match.
+_Avoid_: Elo, power rating
+
+**Point-in-time**:
+A value for a Match computed only from Matches played on earlier dates.
+_Avoid_: As-of, historical, pre-match (ambiguous with odds timing)
+
+**Ranked Probability Score**:
+The headline score for a Match Result forecast: how far the forecast's cumulative home/draw/away probabilities sit from what happened, so a draw forecast is penalised less than an away forecast when the home team wins. Lower is better.
+_Avoid_: RPS alone in prose, accuracy
+
+**Reference Row**:
+A forecaster scored alongside the AI model only to give its numbers meaning: uniform guesses, past frequencies, Bookmaker Probabilities, Dixon-Coles, LightGBM.
+_Avoid_: Benchmark (ambiguous), control
+
+**Run**:
+One named forecaster variant (the AI model or a Reference Row, with or without an ablation) and the forecasts it produced for the development and test seasons. A Run's name is never reused; its test forecasts are made once.
+_Avoid_: Experiment, job, trial
+
+**State**:
+The Point-in-time description of one Match handed to the AI model: Match Features for both teams, model priors and Bookmaker Probabilities, without team names or dates.
+_Avoid_: Context, prompt, input
+
+**xG Tier**:
+One of five bands a team's xG in a Match falls into: below 0.75, 0.75–1.25, 1.25–1.75, 1.75–2.5, 2.5 and above.
+_Avoid_: xG bucket, xG class

@@ -1,0 +1,6 @@
+# LightGBM ablation: no `market` fields; reuses lgbm-main's tuned params (early stopping only).
+kind = "lgbm"
+seed = 0
+market = false
+params_from = "lgbm-main"
+ablation_of = "lgbm-main"

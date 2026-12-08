@@ -1,0 +1,6 @@
+# Zero-shot kev-4b: the init checkpoint scored by the main run's wrapper (baseline/ rows), temperature on calibration.
+kind = "kev"
+seed = 0
+rows = "baseline"
+run_dir = "/Volumes/KINGSTON/kev-lab/runs/kev-football-v1"
+checkpoint = "jaredpalmer/kev-4b"

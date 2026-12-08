@@ -1,0 +1,3 @@
+# Reference Row: walk-forward Dixon-Coles from the feature pipeline, uncalibrated; xG metrics score λ
+# as a goals-model proxy.
+kind = "dc"

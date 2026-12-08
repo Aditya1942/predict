@@ -1,0 +1,10 @@
+kev_modal.py is a modified copy of skills/kev-finetune/scripts/kev_modal.py from
+https://github.com/jaredpalmer/kev at commit 0588f85f17efe63b02b759afce26e2a40e5fad52,
+Copyright Jared Palmer, licensed under the Apache License, Version 2.0 (see LICENSE in this directory).
+
+Modifications by the predict/kevfit project are marked with "kevfit" comments in the file:
+KEV_REF pin, a 512-token state limit for training, partition checks and scoring, pass-through of
+perturbation / shared-prefix / max-steps / ord_w flags, kevfit recipe defaults, and a shared-prefix
+parity entrypoint.
+
+src/kevfit/state.py contains a copy of kev.api.render from the same commit (same license).
