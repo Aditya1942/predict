@@ -91,30 +91,36 @@ class RatingsService:
     def rate_match(self, match: Match) -> RatedMatch:
         """Both teams' ratings and Projected Goals. A Champions League Match goes ahead without Elo when ClubElo fails:
         top-5 teams keep their league ratings, others are average, and `ratings_note` says so."""
-        note = None
+        notes: list[str] = []
         if match.competition.is_league:
             league = self._league(match.competition, match.kickoff)
             home = self._league_team(match.home, match, league)
             away = self._league_team(match.away, match, league)
             base = league.base
+            used = [league]
         else:
             # ClubElo has no ratings for the future, so a Match still to come uses today's.
             elo_rows: dict[str, ClubEloRow] | None
             try:
                 elo_rows = self._clubelo.ratings(min(match.kickoff.date(), self._now().date()))
             except SourceError as failed:
-                elo_rows, note = None, f"ClubElo {failed.detail}: teams not compared across leagues"
+                elo_rows, notes = None, [f"ClubElo {failed.detail}: teams not compared across leagues"]
             member_of = self._leagues_of((match.home, match.away))
             leagues: dict[Competition, _League] = {}
             home = self._cl_team(match.home, match, elo_rows, member_of, leagues)
             away = self._cl_team(match.away, match, elo_rows, member_of, leagues)
             base = CL_BASE
+            used = list(leagues.values())
+        backup = [r for league in used for r in (*league.current, *league.last) if r.source != "understat"]
+        if backup:
+            gaps = ", goals only where it has no xG" if any(r.home_xg is None for r in backup) else ""
+            notes.append(f"Understat down: ratings from football-data.co.uk{gaps}")
         return RatedMatch(
             home=home,
             away=away,
             base=base,
             projected=projected_goals(home, away, base, neutral=match.neutral),
-            ratings_note=note,
+            ratings_note="; ".join(notes) or None,
         )
 
     def _league(self, comp: Competition, kickoff: datetime) -> _League:

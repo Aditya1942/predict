@@ -1,18 +1,22 @@
-"""football-data.co.uk client: a league season's results with bookmaker closing odds (backtest only)."""
+"""football-data.co.uk client: a league season's results with closing odds (backtest), or with xG (Understat backup)."""
 
 import csv
 import io
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from predict.domain import Competition
+from predict.domain import Competition, MatchRecord
 from predict.errors import SourceError
 from predict.http import CachedHttp
 
 SOURCE = "football-data.co.uk"
 BASE_URL = "https://www.football-data.co.uk/mmz4281"
 TTL = timedelta(days=7)
+RESULTS_TTL = timedelta(hours=6)  # live predictions want last weekend's results
+_RESULT_COLUMNS = ("Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG")
+_UK = ZoneInfo("Europe/London")  # kickoff times in the files are UK time
 _COLUMNS = ("Date", "HomeTeam", "AwayTeam", "FTHG", "FTAG", "AvgCH", "AvgCD", "AvgCA", "AvgC>2.5", "AvgC<2.5")
 
 
@@ -42,8 +46,53 @@ class FootballDataCoUk:
         division = comp.couk_division
         if division is None:
             raise SourceError(SOURCE, f"no data for the {comp.display}")
-        url = f"{BASE_URL}/{season % 100:02d}{(season + 1) % 100:02d}/{division}.csv"
-        return _parse(self._http.get_text(url, ttl=TTL))
+        return _parse(self._http.get_text(_url(division, season), ttl=TTL))
+
+    def league_matches(self, comp: Competition, season: int) -> list[MatchRecord]:
+        """Played Matches of a league season, oldest first, with xG where the file has it (2026/27 on); ids not set.
+
+        Team names are football-data.co.uk's own.
+        """
+        division = comp.couk_division
+        if division is None:
+            raise SourceError(SOURCE, f"no data for the {comp.display}")
+        body = self._http.get_text(_url(division, season), ttl=RESULTS_TTL)
+        reader = csv.DictReader(io.StringIO(body.lstrip("\ufeff")))
+        missing = [column for column in _RESULT_COLUMNS if column not in (reader.fieldnames or [])]
+        if missing:
+            raise SourceError(SOURCE, f"unexpected response: missing columns {', '.join(missing)}")
+        try:
+            records = [record for raw in reader if (record := _record(raw, comp)) is not None]
+        except ValueError as exc:
+            raise SourceError(SOURCE, f"unexpected response: {exc}") from exc
+        return sorted(records, key=lambda r: r.kickoff)
+
+
+def _url(division: str, season: int) -> str:
+    return f"{BASE_URL}/{season % 100:02d}{(season + 1) % 100:02d}/{division}.csv"
+
+
+def _record(raw: dict[str, str | None], comp: Competition) -> MatchRecord | None:
+    """None for a Match not played yet."""
+    value = {column: (raw.get(column) or "").strip() for column in (*_RESULT_COLUMNS, "Time", "HxG", "AxG")}
+    if not all(value[column] for column in _RESULT_COLUMNS):
+        return None
+    kickoff = _date(value["Date"])
+    if value["Time"]:
+        hour, minute = (int(part) for part in value["Time"].split(":"))
+        kickoff = kickoff.replace(hour=hour, minute=minute, tzinfo=_UK).astimezone(UTC)
+    has_xg = bool(value["HxG"] and value["AxG"])
+    return MatchRecord(
+        kickoff=kickoff,
+        competition=comp,
+        home_name=value["HomeTeam"],
+        away_name=value["AwayTeam"],
+        home_goals=int(value["FTHG"]),
+        away_goals=int(value["FTAG"]),
+        home_xg=float(value["HxG"]) if has_xg else None,
+        away_xg=float(value["AxG"]) if has_xg else None,
+        source=SOURCE,
+    )
 
 
 def _parse(body: str) -> list[ClosingOdds]:

@@ -14,8 +14,10 @@ from predict.news.scoring import LocalKev
 from predict.pipeline import Predictor
 from predict.ratings import RatingsService
 from predict.sources.clubelo import ClubElo
+from predict.sources.football_data_couk import FootballDataCoUk
 from predict.sources.football_data_org import FootballDataOrg
 from predict.sources.fpl import Fpl
+from predict.sources.league_xg import UnderstatWithBackup
 from predict.sources.odds_api import OddsApi
 from predict.sources.understat import Understat
 from predict.store import Store
@@ -59,8 +61,10 @@ def build(
         http = CachedHttp(store, client, now=now)
         fdo = FootballDataOrg(http, settings.football_data_org_token)
         teams = [team for comp in Competition for team in fdo.teams(comp)]
-        resolver = TeamResolver(teams, Aliases.load())
-        ratings = RatingsService(fdo, Understat(http), ClubElo(http, store, now=now), resolver, now=now)
+        aliases = Aliases.load()
+        resolver = TeamResolver(teams, aliases)
+        league_xg = UnderstatWithBackup(Understat(http), FootballDataCoUk(http), aliases)
+        ratings = RatingsService(fdo, league_xg, ClubElo(http, store, now=now), resolver, now=now)
         odds = OddsApi(client, store, settings.odds_api_key, resolver, now=now) if settings.odds_api_key else None
         dossiers = DossierService(ClaudeResearcher(now=now, progress=progress), Fpl(http), resolver, store, now=now)
         kev = LocalKev(settings.kev_url, settings.kev_model) if settings.kev_url else None

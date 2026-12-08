@@ -133,6 +133,7 @@ class MatchRecord(_Frozen):
     away_xg: float | None = None
     home_id: int | None = None
     away_id: int | None = None
+    source: str = "understat"  # where the record came from; "football-data.co.uk" when Understat was down
 
 
 class ProjectedGoals(_Frozen):

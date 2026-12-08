@@ -369,3 +369,15 @@ def test_form_ignores_results_from_competitions_without_a_league_average():
     stray = frec(50, 99, 5, 0, day(60), Competition.SA)  # a league the team's rating knows nothing about
     plain = service().rate_match(cl_match())
     assert service(fdo=FakeFdo({50: [stray]})).rate_match(cl_match()) == plain
+
+
+def test_a_league_match_rated_from_backup_records_says_so():
+    backup = [r.model_copy(update={"source": "football-data.co.uk"}) for r in CURRENT]
+    rated = service(understat=FakeUnderstat(current=backup)).rate_match(league_match())
+    assert rated.ratings_note is not None and "football-data.co.uk" in rated.ratings_note
+
+
+def test_cl_notes_both_a_missing_clubelo_and_backup_records():
+    backup = [r.model_copy(update={"source": "football-data.co.uk"}) for r in CURRENT]
+    rated = service(understat=FakeUnderstat(current=backup), clubelo=FakeClubElo(down=True)).rate_match(cl_match())
+    assert "ClubElo" in rated.ratings_note and "football-data.co.uk" in rated.ratings_note
