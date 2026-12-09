@@ -1,0 +1,526 @@
+{
+ "count": 36,
+ "filters": {
+  "season": "2026"
+ },
+ "competition": {
+  "id": 2001,
+  "name": "UEFA Champions League",
+  "code": "CL",
+  "type": "CUP",
+  "emblem": "https://crests.football-data.org/CL.png"
+ },
+ "season": {
+  "id": 2557,
+  "startDate": "2026-09-08",
+  "endDate": "2027-01-27",
+  "currentMatchday": 6,
+  "winner": null
+ },
+ "teams": [
+  {
+   "area": {
+    "id": 2088,
+    "name": "Germany",
+    "code": "DEU",
+    "flag": "https://crests.football-data.org/759.svg"
+   },
+   "id": 4,
+   "name": "Borussia Dortmund",
+   "shortName": "Dortmund",
+   "tla": "BVB",
+   "crest": "https://crests.football-data.org/4.png",
+   "lastUpdated": "2022-02-25T16:50:16Z"
+  },
+  {
+   "area": {
+    "id": 2088,
+    "name": "Germany",
+    "code": "DEU",
+    "flag": "https://crests.football-data.org/759.svg"
+   },
+   "id": 5,
+   "name": "FC Bayern München",
+   "shortName": "Bayern",
+   "tla": "FCB",
+   "crest": "https://crests.football-data.org/5.png",
+   "lastUpdated": "2024-07-09T17:26:37Z"
+  },
+  {
+   "area": {
+    "id": 2088,
+    "name": "Germany",
+    "code": "DEU",
+    "flag": "https://crests.football-data.org/759.svg"
+   },
+   "id": 10,
+   "name": "VfB Stuttgart",
+   "shortName": "Stuttgart",
+   "tla": "VFB",
+   "crest": "https://crests.football-data.org/10.png",
+   "lastUpdated": "2026-01-26T10:51:52Z"
+  },
+  {
+   "area": {
+    "id": 2072,
+    "name": "England",
+    "code": "ENG",
+    "flag": "https://crests.football-data.org/770.svg"
+   },
+   "id": 57,
+   "name": "Arsenal FC",
+   "shortName": "Arsenal",
+   "tla": "ARS",
+   "crest": "https://crests.football-data.org/57.png",
+   "lastUpdated": "2022-02-10T19:48:56Z"
+  },
+  {
+   "area": {
+    "id": 2072,
+    "name": "England",
+    "code": "ENG",
+    "flag": "https://crests.football-data.org/770.svg"
+   },
+   "id": 58,
+   "name": "Aston Villa FC",
+   "shortName": "Aston Villa",
+   "tla": "AVL",
+   "crest": "https://crests.football-data.org/58.png",
+   "lastUpdated": "2022-04-03T16:22:14Z"
+  },
+  {
+   "area": {
+    "id": 2072,
+    "name": "England",
+    "code": "ENG",
+    "flag": "https://crests.football-data.org/770.svg"
+   },
+   "id": 64,
+   "name": "Liverpool FC",
+   "shortName": "Liverpool",
+   "tla": "LIV",
+   "crest": "https://crests.football-data.org/64.png",
+   "lastUpdated": "2022-02-10T19:30:22Z"
+  },
+  {
+   "area": {
+    "id": 2072,
+    "name": "England",
+    "code": "ENG",
+    "flag": "https://crests.football-data.org/770.svg"
+   },
+   "id": 65,
+   "name": "Manchester City FC",
+   "shortName": "Man City",
+   "tla": "MCI",
+   "crest": "https://crests.football-data.org/65.png",
+   "lastUpdated": "2022-02-10T19:48:37Z"
+  },
+  {
+   "area": {
+    "id": 2072,
+    "name": "England",
+    "code": "ENG",
+    "flag": "https://crests.football-data.org/770.svg"
+   },
+   "id": 66,
+   "name": "Manchester United FC",
+   "shortName": "Man United",
+   "tla": "MUN",
+   "crest": "https://crests.football-data.org/66.png",
+   "lastUpdated": "2022-02-10T19:27:46Z"
+  },
+  {
+   "area": {
+    "id": 2224,
+    "name": "Spain",
+    "code": "ESP",
+    "flag": "https://crests.football-data.org/760.svg"
+   },
+   "id": 78,
+   "name": "Club Atlético de Madrid",
+   "shortName": "Atleti",
+   "tla": "ATL",
+   "crest": "https://crests.football-data.org/78.png",
+   "lastUpdated": "2026-07-04T11:58:34Z"
+  },
+  {
+   "area": {
+    "id": 2224,
+    "name": "Spain",
+    "code": "ESP",
+    "flag": "https://crests.football-data.org/760.svg"
+   },
+   "id": 81,
+   "name": "FC Barcelona",
+   "shortName": "Barça",
+   "tla": "FCB",
+   "crest": "https://crests.football-data.org/81.png",
+   "lastUpdated": "2024-07-29T17:09:22Z"
+  },
+  {
+   "area": {
+    "id": 2224,
+    "name": "Spain",
+    "code": "ESP",
+    "flag": "https://crests.football-data.org/760.svg"
+   },
+   "id": 86,
+   "name": "Real Madrid CF",
+   "shortName": "Real Madrid",
+   "tla": "RMA",
+   "crest": "https://crests.football-data.org/86.png",
+   "lastUpdated": "2022-02-19T08:59:31Z"
+  },
+  {
+   "area": {
+    "id": 2224,
+    "name": "Spain",
+    "code": "ESP",
+    "flag": "https://crests.football-data.org/760.svg"
+   },
+   "id": 90,
+   "name": "Real Betis Balompié",
+   "shortName": "Real Betis",
+   "tla": "BET",
+   "crest": "https://crests.football-data.org/90.png",
+   "lastUpdated": "2022-05-03T08:22:26Z"
+  },
+  {
+   "area": {
+    "id": 2224,
+    "name": "Spain",
+    "code": "ESP",
+    "flag": "https://crests.football-data.org/760.svg"
+   },
+   "id": 94,
+   "name": "Villarreal CF",
+   "shortName": "Villarreal",
+   "tla": "VIL",
+   "crest": "https://crests.football-data.org/94.png",
+   "lastUpdated": "2022-02-22T18:26:04Z"
+  },
+  {
+   "area": {
+    "id": 2114,
+    "name": "Italy",
+    "code": "ITA",
+    "flag": "https://crests.football-data.org/784.svg"
+   },
+   "id": 100,
+   "name": "AS Roma",
+   "shortName": "Roma",
+   "tla": "ROM",
+   "crest": "https://crests.football-data.org/100.png",
+   "lastUpdated": "2025-02-17T16:53:31Z"
+  },
+  {
+   "area": {
+    "id": 2114,
+    "name": "Italy",
+    "code": "ITA",
+    "flag": "https://crests.football-data.org/784.svg"
+   },
+   "id": 108,
+   "name": "FC Internazionale Milano",
+   "shortName": "Inter",
+   "tla": "INT",
+   "crest": "https://crests.football-data.org/108.png",
+   "lastUpdated": "2021-11-24T14:55:58Z"
+  },
+  {
+   "area": {
+    "id": 2114,
+    "name": "Italy",
+    "code": "ITA",
+    "flag": "https://crests.football-data.org/784.svg"
+   },
+   "id": 113,
+   "name": "SSC Napoli",
+   "shortName": "Napoli",
+   "tla": "NAP",
+   "crest": "https://crests.football-data.org/113.png",
+   "lastUpdated": "2025-02-17T16:51:11Z"
+  },
+  {
+   "area": {
+    "id": 2187,
+    "name": "Portugal",
+    "code": "POR",
+    "flag": "https://crests.football-data.org/765.svg"
+   },
+   "id": 498,
+   "name": "Sporting Clube de Portugal",
+   "shortName": "Sporting CP",
+   "tla": "SPO",
+   "crest": "https://crests.football-data.org/498.png",
+   "lastUpdated": "2022-07-26T17:38:53Z"
+  },
+  {
+   "area": {
+    "id": 2187,
+    "name": "Portugal",
+    "code": "POR",
+    "flag": "https://crests.football-data.org/765.svg"
+   },
+   "id": 503,
+   "name": "FC Porto",
+   "shortName": "Porto",
+   "tla": "FCP",
+   "crest": "https://crests.football-data.org/503.png",
+   "lastUpdated": "2022-02-10T19:26:43Z"
+  },
+  {
+   "area": {
+    "id": 2081,
+    "name": "France",
+    "code": "FRA",
+    "flag": "https://crests.football-data.org/773.svg"
+   },
+   "id": 521,
+   "name": "Lille OSC",
+   "shortName": "Lille",
+   "tla": "LIL",
+   "crest": "https://crests.football-data.org/521.png",
+   "lastUpdated": "2024-07-29T17:19:48Z"
+  },
+  {
+   "area": {
+    "id": 2081,
+    "name": "France",
+    "code": "FRA",
+    "flag": "https://crests.football-data.org/773.svg"
+   },
+   "id": 524,
+   "name": "Paris Saint-Germain FC",
+   "shortName": "PSG",
+   "tla": "PSG",
+   "crest": "https://crests.football-data.org/524.png",
+   "lastUpdated": "2022-02-10T19:07:11Z"
+  },
+  {
+   "area": {
+    "id": 2081,
+    "name": "France",
+    "code": "FRA",
+    "flag": "https://crests.football-data.org/773.svg"
+   },
+   "id": 546,
+   "name": "Racing Club de Lens",
+   "shortName": "RC Lens",
+   "tla": "RCL",
+   "crest": "https://crests.football-data.org/546.png",
+   "lastUpdated": "2026-01-19T12:05:38Z"
+  },
+  {
+   "area": {
+    "id": 2247,
+    "name": "Turkey",
+    "code": "TUR",
+    "flag": "https://crests.football-data.org/803.svg"
+   },
+   "id": 610,
+   "name": "Galatasaray SK",
+   "shortName": "Galatasaray",
+   "tla": "GAL",
+   "crest": "https://crests.football-data.org/610.png",
+   "lastUpdated": "2026-02-25T08:38:42Z"
+  },
+  {
+   "area": {
+    "id": 2247,
+    "name": "Turkey",
+    "code": "TUR",
+    "flag": "https://crests.football-data.org/803.svg"
+   },
+   "id": 613,
+   "name": "Fenerbahçe SK",
+   "shortName": "Fenerbahçe",
+   "tla": "FEN",
+   "crest": "https://crests.football-data.org/613.png",
+   "lastUpdated": "2022-09-06T15:07:35Z"
+  },
+  {
+   "area": {
+    "id": 2163,
+    "name": "Netherlands",
+    "code": "NLD",
+    "flag": "https://crests.football-data.org/8601.svg"
+   },
+   "id": 674,
+   "name": "PSV",
+   "shortName": "PSV",
+   "tla": "PSV",
+   "crest": "https://crests.football-data.org/674.png",
+   "lastUpdated": "2022-03-06T09:30:40Z"
+  },
+  {
+   "area": {
+    "id": 2163,
+    "name": "Netherlands",
+    "code": "NLD",
+    "flag": "https://crests.football-data.org/8601.svg"
+   },
+   "id": 675,
+   "name": "Feyenoord Rotterdam",
+   "shortName": "Feyenoord",
+   "tla": "FEY",
+   "crest": "https://crests.football-data.org/675.png",
+   "lastUpdated": "2022-03-24T17:06:52Z"
+  },
+  {
+   "area": {
+    "id": 2088,
+    "name": "Germany",
+    "code": "DEU",
+    "flag": "https://crests.football-data.org/759.svg"
+   },
+   "id": 721,
+   "name": "RB Leipzig",
+   "shortName": "RB Leipzig",
+   "tla": "RBL",
+   "crest": "https://crests.football-data.org/721.png",
+   "lastUpdated": "2022-02-19T09:03:00Z"
+  },
+  {
+   "area": {
+    "id": 2023,
+    "name": "Belgium",
+    "code": "BEL",
+    "flag": "https://crests.football-data.org/805.svg"
+   },
+   "id": 851,
+   "name": "Club Brugge KV",
+   "shortName": "Club Brugge",
+   "tla": "BRU",
+   "crest": "https://crests.football-data.org/851.png",
+   "lastUpdated": "2025-12-12T17:33:04Z"
+  },
+  {
+   "area": {
+    "id": 2062,
+    "name": "Czech Republic",
+    "code": "CZE",
+    "flag": "https://crests.football-data.org/798.svg"
+   },
+   "id": 930,
+   "name": "SK Slavia Praha",
+   "shortName": "Slavia Praha",
+   "tla": "SLP",
+   "crest": "https://crests.football-data.org/930.png",
+   "lastUpdated": "2023-03-05T07:43:40Z"
+  },
+  {
+   "area": {
+    "id": 2253,
+    "name": "Ukraine",
+    "code": "UKR",
+    "flag": "https://crests.football-data.org/790.svg"
+   },
+   "id": 1887,
+   "name": "FK Shakhtar Donetsk",
+   "shortName": "Shaktar",
+   "tla": "SHD",
+   "crest": "https://crests.football-data.org/1887.png",
+   "lastUpdated": "2022-08-17T20:41:41Z"
+  },
+  {
+   "area": {
+    "id": 2093,
+    "name": "Greece",
+    "code": "GRC",
+    "flag": "https://crests.football-data.org/775.svg"
+   },
+   "id": 1899,
+   "name": "PAE AEK",
+   "shortName": "PAE AEK",
+   "tla": "AEK",
+   "crest": "https://crests.football-data.org/1899.png",
+   "lastUpdated": "2026-04-17T12:01:26Z"
+  },
+  {
+   "area": {
+    "id": 2016,
+    "name": "Austria",
+    "code": "AUT",
+    "flag": "https://crests.football-data.org/816.svg"
+   },
+   "id": 2016,
+   "name": "LASK Linz",
+   "shortName": "LASK",
+   "tla": "LIN",
+   "crest": "https://crests.football-data.org/2016.png",
+   "lastUpdated": "2023-03-28T08:13:54Z"
+  },
+  {
+   "area": {
+    "id": 2173,
+    "name": "Norway",
+    "code": "NOR",
+    "flag": "https://crests.football-data.org/813.svg"
+   },
+   "id": 5720,
+   "name": "Viking FK",
+   "shortName": "Viking",
+   "tla": "VIK",
+   "crest": "https://crests.football-data.org/5720.png",
+   "lastUpdated": "2022-04-09T17:05:43Z"
+  },
+  {
+   "area": {
+    "id": 2173,
+    "name": "Norway",
+    "code": "NOR",
+    "flag": "https://crests.football-data.org/813.svg"
+   },
+   "id": 5721,
+   "name": "FK Bodø/Glimt",
+   "shortName": "Bodø/Glimt",
+   "tla": "FK",
+   "crest": "https://crests.football-data.org/5721.png",
+   "lastUpdated": "2023-02-23T10:26:16Z"
+  },
+  {
+   "area": {
+    "id": 2114,
+    "name": "Italy",
+    "code": "ITA",
+    "flag": "https://crests.football-data.org/784.svg"
+   },
+   "id": 7397,
+   "name": "Como 1907",
+   "shortName": "Como 1907",
+   "tla": "COM",
+   "crest": "https://crests.football-data.org/7397.png",
+   "lastUpdated": "2025-02-17T16:52:41Z"
+  },
+  {
+   "area": {
+    "id": 2214,
+    "name": "Slovakia",
+    "code": "SVK",
+    "flag": "https://crests.football-data.org/768.svg"
+   },
+   "id": 7509,
+   "name": "ŠK Slovan Bratislava",
+   "shortName": "Sl. Bratislava",
+   "tla": "SBA",
+   "crest": "https://crests.football-data.org/7509.png",
+   "lastUpdated": "2026-03-10T10:48:57Z"
+  },
+  {
+   "area": {
+    "id": 2017,
+    "name": "Azerbaijan",
+    "code": "AZE",
+    "flag": null
+   },
+   "id": 10233,
+   "name": "Sabah FK",
+   "shortName": "Sabah FK",
+   "tla": "SAB",
+   "crest": "https://crests.football-data.org/10233.png",
+   "lastUpdated": "2026-07-14T16:37:12Z"
+  }
+ ]
+}
