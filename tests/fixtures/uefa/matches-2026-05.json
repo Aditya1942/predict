@@ -1,0 +1,597 @@
+[
+ {
+  "id": "2048074",
+  "status": "FINISHED",
+  "seasonYear": "2026",
+  "kickOffTime": {
+   "date": "2026-05-05",
+   "dateTime": "2026-05-05T19:00:00Z",
+   "utcOffsetInHours": 1
+  },
+  "competition": {
+   "id": "1",
+   "code": "UCL"
+  },
+  "homeTeam": {
+   "id": "52280",
+   "internationalName": "Arsenal",
+   "countryCode": "ENG",
+   "isPlaceHolder": false,
+   "typeIsNational": false,
+   "teamCode": "ARS",
+   "translations": {
+    "displayOfficialName": {
+     "EN": "Arsenal FC"
+    }
+   }
+  },
+  "awayTeam": {
+   "id": "50124",
+   "internationalName": "Atleti",
+   "countryCode": "ESP",
+   "isPlaceHolder": false,
+   "typeIsNational": false,
+   "teamCode": "ATM",
+   "translations": {
+    "displayOfficialName": {
+     "EN": "Atlético de Madrid"
+    }
+   }
+  },
+  "score": {
+   "aggregate": {
+    "away": 1,
+    "home": 2
+   },
+   "regular": {
+    "away": 0,
+    "home": 1
+   },
+   "total": {
+    "away": 0,
+    "home": 1
+   }
+  },
+  "round": {
+   "mode": "KNOCK_OUT",
+   "modeDetail": "KNOCK_OUT_TWO_LEGS",
+   "phase": "TOURNAMENT",
+   "metaData": {
+    "name": "Semi-finals",
+    "type": "SEMIFINAL"
+   }
+  },
+  "stadium": {
+   "countryCode": "ENG"
+  },
+  "type": "SECOND_LEG"
+ },
+ {
+  "id": "2048073",
+  "status": "FINISHED",
+  "seasonYear": "2026",
+  "kickOffTime": {
+   "date": "2026-05-06",
+   "dateTime": "2026-05-06T19:00:00Z",
+   "utcOffsetInHours": 2
+  },
+  "competition": {
+   "id": "1",
+   "code": "UCL"
+  },
+  "homeTeam": {
+   "id": "50037",
+   "internationalName": "Bayern München",
+   "countryCode": "GER",
+   "isPlaceHolder": false,
+   "typeIsNational": false,
+   "teamCode": "BAY",
+   "translations": {
+    "displayOfficialName": {
+     "EN": "FC Bayern München"
+    }
+   }
+  },
+  "awayTeam": {
+   "id": "52747",
+   "internationalName": "Paris",
+   "countryCode": "FRA",
+   "isPlaceHolder": false,
+   "typeIsNational": false,
+   "teamCode": "PSG",
+   "translations": {
+    "displayOfficialName": {
+     "EN": "Paris Saint-Germain"
+    }
+   }
+  },
+  "score": {
+   "aggregate": {
+    "away": 6,
+    "home": 5
+   },
+   "regular": {
+    "away": 1,
+    "home": 1
+   },
+   "total": {
+    "away": 1,
+    "home": 1
+   }
+  },
+  "round": {
+   "mode": "KNOCK_OUT",
+   "modeDetail": "KNOCK_OUT_TWO_LEGS",
+   "phase": "TOURNAMENT",
+   "metaData": {
+    "name": "Semi-finals",
+    "type": "SEMIFINAL"
+   }
+  },
+  "stadium": {
+   "countryCode": "GER"
+  },
+  "type": "SECOND_LEG"
+ },
+ {
+  "id": "2048101",
+  "status": "FINISHED",
+  "seasonYear": "2026",
+  "kickOffTime": {
+   "date": "2026-05-07",
+   "dateTime": "2026-05-07T19:00:00Z",
+   "utcOffsetInHours": 1
+  },
+  "competition": {
+   "id": "2019",
+   "code": "UECL"
+  },
+  "homeTeam": {
+   "id": "52916",
+   "internationalName": "Crystal Palace",
+   "countryCode": "ENG",
+   "isPlaceHolder": false,
+   "typeIsNational": false,
+   "teamCode": "CRY",
+   "translations": {
+    "displayOfficialName": {
+     "EN": "Crystal Palace F.C."
+    }
+   }
+  },
+  "awayTeam": {
+   "id": "52707",
+   "internationalName": "Shakhtar",
+   "countryCode": "UKR",
+   "isPlaceHolder": false,
+   "typeIsNational": false,
+   "teamCode": "SHK",
+   "translations": {
+    "displayOfficialName": {
+     "EN": "FC Shakhtar Donetsk"
+    }
+   }
+  },
+  "score": {
+   "aggregate": {
+    "away": 2,
+    "home": 5
+   },
+   "regular": {
+    "away": 1,
+    "home": 2
+   },
+   "total": {
+    "away": 1,
+    "home": 2
+   }
+  },
+  "round": {
+   "mode": "KNOCK_OUT",
+   "modeDetail": "KNOCK_OUT_TWO_LEGS",
+   "phase": "TOURNAMENT",
+   "metaData": {
+    "name": "Semi-finals",
+    "type": "SEMIFINAL"
+   }
+  },
+  "stadium": {
+   "countryCode": "ENG"
+  },
+  "type": "SECOND_LEG"
+ },
+ {
+  "id": "2048102",
+  "status": "FINISHED",
+  "seasonYear": "2026",
+  "kickOffTime": {
+   "date": "2026-05-07",
+   "dateTime": "2026-05-07T19:00:00Z",
+   "utcOffsetInHours": 2
+  },
+  "competition": {
+   "id": "2019",
+   "code": "UECL"
+  },
+  "homeTeam": {
+   "id": "59857",
+   "internationalName": "Strasbourg",
+   "countryCode": "FRA",
+   "isPlaceHolder": false,
+   "typeIsNational": false,
+   "teamCode": "RCS",
+   "translations": {
+    "displayOfficialName": {
+     "EN": "Racing Club de Strasbourg Alsace"
+    }
+   }
+  },
+  "awayTeam": {
+   "id": "74070",
+   "internationalName": "Rayo Vallecano",
+   "countryCode": "ESP",
+   "isPlaceHolder": false,
+   "typeIsNational": false,
+   "teamCode": "RAY",
+   "translations": {
+    "displayOfficialName": {
+     "EN": "Rayo Vallecano de Madrid"
+    }
+   }
+  },
+  "score": {
+   "aggregate": {
+    "away": 2,
+    "home": 0
+   },
+   "regular": {
+    "away": 1,
+    "home": 0
+   },
+   "total": {
+    "away": 1,
+    "home": 0
+   }
+  },
+  "round": {
+   "mode": "KNOCK_OUT",
+   "modeDetail": "KNOCK_OUT_TWO_LEGS",
+   "phase": "TOURNAMENT",
+   "metaData": {
+    "name": "Semi-finals",
+    "type": "SEMIFINAL"
+   }
+  },
+  "stadium": {
+   "countryCode": "FRA"
+  },
+  "type": "SECOND_LEG"
+ },
+ {
+  "id": "2048145",
+  "status": "FINISHED",
+  "seasonYear": "2026",
+  "kickOffTime": {
+   "date": "2026-05-07",
+   "dateTime": "2026-05-07T19:00:00Z",
+   "utcOffsetInHours": 2
+  },
+  "competition": {
+   "id": "14",
+   "code": "UEL"
+  },
+  "homeTeam": {
+   "id": "59880",
+   "internationalName": "Freiburg",
+   "countryCode": "GER",
+   "isPlaceHolder": false,
+   "typeIsNational": false,
+   "teamCode": "FRE",
+   "translations": {
+    "displayOfficialName": {
+     "EN": "SC Freiburg"
+    }
+   }
+  },
+  "awayTeam": {
+   "id": "52336",
+   "internationalName": "Braga",
+   "countryCode": "POR",
+   "isPlaceHolder": false,
+   "typeIsNational": false,
+   "teamCode": "BRA",
+   "translations": {
+    "displayOfficialName": {
+     "EN": "SC Braga"
+    }
+   }
+  },
+  "score": {
+   "aggregate": {
+    "away": 3,
+    "home": 4
+   },
+   "regular": {
+    "away": 1,
+    "home": 3
+   },
+   "total": {
+    "away": 1,
+    "home": 3
+   }
+  },
+  "round": {
+   "mode": "KNOCK_OUT",
+   "modeDetail": "KNOCK_OUT_TWO_LEGS",
+   "phase": "TOURNAMENT",
+   "metaData": {
+    "name": "Semi-finals",
+    "type": "SEMIFINAL"
+   }
+  },
+  "stadium": {
+   "countryCode": "GER"
+  },
+  "type": "SECOND_LEG"
+ },
+ {
+  "id": "2048146",
+  "status": "FINISHED",
+  "seasonYear": "2026",
+  "kickOffTime": {
+   "date": "2026-05-07",
+   "dateTime": "2026-05-07T19:00:00Z",
+   "utcOffsetInHours": 1
+  },
+  "competition": {
+   "id": "14",
+   "code": "UEL"
+  },
+  "homeTeam": {
+   "id": "52683",
+   "internationalName": "Aston Villa",
+   "countryCode": "ENG",
+   "isPlaceHolder": false,
+   "typeIsNational": false,
+   "teamCode": "AVL",
+   "translations": {
+    "displayOfficialName": {
+     "EN": "Aston Villa"
+    }
+   }
+  },
+  "awayTeam": {
+   "id": "52681",
+   "internationalName": "Nott'm Forest",
+   "countryCode": "ENG",
+   "isPlaceHolder": false,
+   "typeIsNational": false,
+   "teamCode": "NFO",
+   "translations": {
+    "displayOfficialName": {
+     "EN": "Nottingham Forest FC"
+    }
+   }
+  },
+  "score": {
+   "aggregate": {
+    "away": 1,
+    "home": 4
+   },
+   "regular": {
+    "away": 0,
+    "home": 4
+   },
+   "total": {
+    "away": 0,
+    "home": 4
+   }
+  },
+  "round": {
+   "mode": "KNOCK_OUT",
+   "modeDetail": "KNOCK_OUT_TWO_LEGS",
+   "phase": "TOURNAMENT",
+   "metaData": {
+    "name": "Semi-finals",
+    "type": "SEMIFINAL"
+   }
+  },
+  "stadium": {
+   "countryCode": "ENG"
+  },
+  "type": "SECOND_LEG"
+ },
+ {
+  "id": "2047743",
+  "status": "FINISHED",
+  "seasonYear": "2026",
+  "kickOffTime": {
+   "date": "2026-05-20",
+   "dateTime": "2026-05-20T19:00:00Z",
+   "utcOffsetInHours": 3
+  },
+  "competition": {
+   "id": "14",
+   "code": "UEL"
+  },
+  "homeTeam": {
+   "id": "59880",
+   "internationalName": "Freiburg",
+   "countryCode": "GER",
+   "isPlaceHolder": false,
+   "typeIsNational": false,
+   "teamCode": "FRE",
+   "translations": {
+    "displayOfficialName": {
+     "EN": "SC Freiburg"
+    }
+   }
+  },
+  "awayTeam": {
+   "id": "52683",
+   "internationalName": "Aston Villa",
+   "countryCode": "ENG",
+   "isPlaceHolder": false,
+   "typeIsNational": false,
+   "teamCode": "AVL",
+   "translations": {
+    "displayOfficialName": {
+     "EN": "Aston Villa"
+    }
+   }
+  },
+  "score": {
+   "regular": {
+    "away": 3,
+    "home": 0
+   },
+   "total": {
+    "away": 3,
+    "home": 0
+   }
+  },
+  "round": {
+   "mode": "FINAL",
+   "modeDetail": "KNOCK_OUT_ONE_LEG",
+   "phase": "TOURNAMENT",
+   "metaData": {
+    "name": "Final",
+    "type": "FINAL"
+   }
+  },
+  "stadium": {
+   "countryCode": "TUR"
+  },
+  "type": "SINGLE"
+ },
+ {
+  "id": "2047744",
+  "status": "FINISHED",
+  "seasonYear": "2026",
+  "kickOffTime": {
+   "date": "2026-05-27",
+   "dateTime": "2026-05-27T19:00:00Z",
+   "utcOffsetInHours": 2
+  },
+  "competition": {
+   "id": "2019",
+   "code": "UECL"
+  },
+  "homeTeam": {
+   "id": "52916",
+   "internationalName": "Crystal Palace",
+   "countryCode": "ENG",
+   "isPlaceHolder": false,
+   "typeIsNational": false,
+   "teamCode": "CRY",
+   "translations": {
+    "displayOfficialName": {
+     "EN": "Crystal Palace F.C."
+    }
+   }
+  },
+  "awayTeam": {
+   "id": "74070",
+   "internationalName": "Rayo Vallecano",
+   "countryCode": "ESP",
+   "isPlaceHolder": false,
+   "typeIsNational": false,
+   "teamCode": "RAY",
+   "translations": {
+    "displayOfficialName": {
+     "EN": "Rayo Vallecano de Madrid"
+    }
+   }
+  },
+  "score": {
+   "regular": {
+    "away": 0,
+    "home": 1
+   },
+   "total": {
+    "away": 0,
+    "home": 1
+   }
+  },
+  "round": {
+   "mode": "FINAL",
+   "modeDetail": "KNOCK_OUT_ONE_LEG",
+   "phase": "TOURNAMENT",
+   "metaData": {
+    "name": "Final",
+    "type": "FINAL"
+   }
+  },
+  "stadium": {
+   "countryCode": "GER"
+  },
+  "type": "SINGLE"
+ },
+ {
+  "id": "2047742",
+  "status": "FINISHED",
+  "seasonYear": "2026",
+  "kickOffTime": {
+   "date": "2026-05-30",
+   "dateTime": "2026-05-30T16:00:00Z",
+   "utcOffsetInHours": 2
+  },
+  "competition": {
+   "id": "1",
+   "code": "UCL"
+  },
+  "homeTeam": {
+   "id": "52747",
+   "internationalName": "Paris",
+   "countryCode": "FRA",
+   "isPlaceHolder": false,
+   "typeIsNational": false,
+   "teamCode": "PSG",
+   "translations": {
+    "displayOfficialName": {
+     "EN": "Paris Saint-Germain"
+    }
+   }
+  },
+  "awayTeam": {
+   "id": "52280",
+   "internationalName": "Arsenal",
+   "countryCode": "ENG",
+   "isPlaceHolder": false,
+   "typeIsNational": false,
+   "teamCode": "ARS",
+   "translations": {
+    "displayOfficialName": {
+     "EN": "Arsenal FC"
+    }
+   }
+  },
+  "score": {
+   "penalty": {
+    "away": 3,
+    "home": 4
+   },
+   "regular": {
+    "away": 1,
+    "home": 1
+   },
+   "total": {
+    "away": 1,
+    "home": 1
+   }
+  },
+  "round": {
+   "mode": "FINAL",
+   "modeDetail": "KNOCK_OUT_ONE_LEG",
+   "phase": "TOURNAMENT",
+   "metaData": {
+    "name": "Final",
+    "type": "FINAL"
+   }
+  },
+  "stadium": {
+   "countryCode": "HUN"
+  },
+  "type": "SINGLE"
+ }
+]
