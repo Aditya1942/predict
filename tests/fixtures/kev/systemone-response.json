@@ -1,0 +1,150 @@
+{
+  "model": "kev-latest",
+  "answers": {
+    "home0_attack": {
+      "type": "score",
+      "score": 1.621,
+      "legend": {
+        "0": "No real change: a fringe or backup player (for example the backup goalkeeper or an unused substitute), or an absence that has already lasted most of the team's last 6 matches",
+        "1": "Small change: a rotation player, or a starter with a like-for-like replacement (for example one of several similar central midfielders)",
+        "2": "Clear change: a regular starter whose replacement is noticeably weaker (for example the first-choice centre-back replaced by a youth player)",
+        "3": "Major change: the team's key player in this area with no comparable replacement (for example the top scorer or main creator for chances created, the first-choice goalkeeper or defensive leader for chances conceded)"
+      },
+      "probabilities": {
+        "0": 0.2106,
+        "1": 0.2629,
+        "2": 0.2213,
+        "3": 0.3052
+      },
+      "confidence": 0.0
+    },
+    "home0_defence": {
+      "type": "score",
+      "score": 1.6464,
+      "legend": {
+        "0": "No real change: a fringe or backup player (for example the backup goalkeeper or an unused substitute), or an absence that has already lasted most of the team's last 6 matches",
+        "1": "Small change: a rotation player, or a starter with a like-for-like replacement (for example one of several similar central midfielders)",
+        "2": "Clear change: a regular starter whose replacement is noticeably weaker (for example the first-choice centre-back replaced by a youth player)",
+        "3": "Major change: the team's key player in this area with no comparable replacement (for example the top scorer or main creator for chances created, the first-choice goalkeeper or defensive leader for chances conceded)"
+      },
+      "probabilities": {
+        "0": 0.2043,
+        "1": 0.2368,
+        "2": 0.2669,
+        "3": 0.2919
+      },
+      "confidence": 0.0
+    },
+    "home1_attack": {
+      "type": "score",
+      "score": 1.8581,
+      "legend": {
+        "0": "No real change: a fringe or backup player (for example the backup goalkeeper or an unused substitute), or an absence that has already lasted most of the team's last 6 matches",
+        "1": "Small change: a rotation player, or a starter with a like-for-like replacement (for example one of several similar central midfielders)",
+        "2": "Clear change: a regular starter whose replacement is noticeably weaker (for example the first-choice centre-back replaced by a youth player)",
+        "3": "Major change: the team's key player in this area with no comparable replacement (for example the top scorer or main creator for chances created, the first-choice goalkeeper or defensive leader for chances conceded)"
+      },
+      "probabilities": {
+        "0": 0.1331,
+        "1": 0.2027,
+        "2": 0.3371,
+        "3": 0.3271
+      },
+      "confidence": 0.204
+    },
+    "home1_defence": {
+      "type": "score",
+      "score": 2.2135,
+      "legend": {
+        "0": "No real change: a fringe or backup player (for example the backup goalkeeper or an unused substitute), or an absence that has already lasted most of the team's last 6 matches",
+        "1": "Small change: a rotation player, or a starter with a like-for-like replacement (for example one of several similar central midfielders)",
+        "2": "Clear change: a regular starter whose replacement is noticeably weaker (for example the first-choice centre-back replaced by a youth player)",
+        "3": "Major change: the team's key player in this area with no comparable replacement (for example the top scorer or main creator for chances created, the first-choice goalkeeper or defensive leader for chances conceded)"
+      },
+      "probabilities": {
+        "0": 0.0886,
+        "1": 0.1452,
+        "2": 0.2302,
+        "3": 0.536
+      },
+      "confidence": 0.2135
+    },
+    "home1_starts": {
+      "type": "noul",
+      "noul": 0.1494
+    },
+    "away0_attack": {
+      "type": "score",
+      "score": 0.9399,
+      "legend": {
+        "0": "No real change: a fringe or backup player (for example the backup goalkeeper or an unused substitute), or an absence that has already lasted most of the team's last 6 matches",
+        "1": "Small change: a rotation player, or a starter with a like-for-like replacement (for example one of several similar central midfielders)",
+        "2": "Clear change: a regular starter whose replacement is noticeably weaker (for example the first-choice centre-back replaced by a youth player)",
+        "3": "Major change: the team's key player in this area with no comparable replacement (for example the top scorer or main creator for chances created, the first-choice goalkeeper or defensive leader for chances conceded)"
+      },
+      "probabilities": {
+        "0": 0.5164,
+        "1": 0.2045,
+        "2": 0.102,
+        "3": 0.1772
+      },
+      "confidence": 0.0601
+    },
+    "away0_defence": {
+      "type": "score",
+      "score": 1.2129,
+      "legend": {
+        "0": "No real change: a fringe or backup player (for example the backup goalkeeper or an unused substitute), or an absence that has already lasted most of the team's last 6 matches",
+        "1": "Small change: a rotation player, or a starter with a like-for-like replacement (for example one of several similar central midfielders)",
+        "2": "Clear change: a regular starter whose replacement is noticeably weaker (for example the first-choice centre-back replaced by a youth player)",
+        "3": "Major change: the team's key player in this area with no comparable replacement (for example the top scorer or main creator for chances created, the first-choice goalkeeper or defensive leader for chances conceded)"
+      },
+      "probabilities": {
+        "0": 0.4262,
+        "1": 0.2071,
+        "2": 0.0943,
+        "3": 0.2724
+      },
+      "confidence": 0.0
+    },
+    "away1_attack": {
+      "type": "score",
+      "score": 1.222,
+      "legend": {
+        "0": "No real change: a fringe or backup player (for example the backup goalkeeper or an unused substitute), or an absence that has already lasted most of the team's last 6 matches",
+        "1": "Small change: a rotation player, or a starter with a like-for-like replacement (for example one of several similar central midfielders)",
+        "2": "Clear change: a regular starter whose replacement is noticeably weaker (for example the first-choice centre-back replaced by a youth player)",
+        "3": "Major change: the team's key player in this area with no comparable replacement (for example the top scorer or main creator for chances created, the first-choice goalkeeper or defensive leader for chances conceded)"
+      },
+      "probabilities": {
+        "0": 0.4505,
+        "1": 0.1525,
+        "2": 0.1216,
+        "3": 0.2754
+      },
+      "confidence": 0.0
+    },
+    "away1_defence": {
+      "type": "score",
+      "score": 1.1284,
+      "legend": {
+        "0": "No real change: a fringe or backup player (for example the backup goalkeeper or an unused substitute), or an absence that has already lasted most of the team's last 6 matches",
+        "1": "Small change: a rotation player, or a starter with a like-for-like replacement (for example one of several similar central midfielders)",
+        "2": "Clear change: a regular starter whose replacement is noticeably weaker (for example the first-choice centre-back replaced by a youth player)",
+        "3": "Major change: the team's key player in this area with no comparable replacement (for example the top scorer or main creator for chances created, the first-choice goalkeeper or defensive leader for chances conceded)"
+      },
+      "probabilities": {
+        "0": 0.4556,
+        "1": 0.1891,
+        "2": 0.1266,
+        "3": 0.2287
+      },
+      "confidence": 0.0
+    }
+  },
+  "usage": {
+    "input_tokens": 1743,
+    "output_tokens": 1840
+  },
+  "latency_ms": 6378.8
+}
