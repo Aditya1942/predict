@@ -7,6 +7,23 @@
 #   the fix is an override here.
 
 [user]
+# Carried over from v1; every name checked against the live football-data.org team lists of all six Competitions
+# (2026-12-09). Exact TLAs (ARS, PSG, BVB, ...) and short names (Atleti, Barça, Inter, ...) resolve without an alias.
+barca = ["FC Barcelona"]
+inter = ["FC Internazionale Milano"]
+"inter milan" = ["FC Internazionale Milano"]
+psg = ["Paris Saint-Germain FC"]
+"man city" = ["Manchester City FC"]
+"man utd" = ["Manchester United FC"]
+"man united" = ["Manchester United FC"]
+spurs = ["Tottenham Hotspur FC"]
+atleti = ["Club Atlético de Madrid"]
+atletico = ["Club Atlético de Madrid"]
+bayern = ["FC Bayern München"]
+leverkusen = ["Bayer 04 Leverkusen"]
+juve = ["Juventus FC"]
+real = ["Real Madrid CF", "Real Betis Balompié", "Real Sociedad de Fútbol"]
+milan = ["AC Milan", "FC Internazionale Milano"]
 
 [football_data_couk]
 
