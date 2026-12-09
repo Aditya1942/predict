@@ -1,0 +1,254 @@
+{
+  "schema_version": 1,
+  "id": 42,
+  "made_at": "2026-12-09T14:12:00Z",
+  "match": {
+    "competition": "champions_league",
+    "competition_name": "Champions League",
+    "home": "Arsenal FC",
+    "away": "Real Madrid CF",
+    "kickoff": "2026-12-10T20:00:00Z",
+    "status": "scheduled",
+    "score": null,
+    "minute": null,
+    "source_ids": {
+      "football_data_org": 551234,
+      "api_football": 1635610
+    }
+  },
+  "markets": [
+    {
+      "market": "match_result",
+      "probabilities": {
+        "home": 0.47,
+        "draw": 0.26,
+        "away": 0.27
+      },
+      "pick": "home"
+    },
+    {
+      "market": "total_goals",
+      "line": 1.5,
+      "probabilities": {
+        "over": 0.76,
+        "under": 0.24
+      },
+      "pick": "over"
+    },
+    {
+      "market": "total_goals",
+      "line": 2.5,
+      "probabilities": {
+        "over": 0.52,
+        "under": 0.48
+      },
+      "pick": "over"
+    }
+  ],
+  "projected_goals": {
+    "stats": {
+      "home": 1.52,
+      "away": 1.21
+    },
+    "final": {
+      "home": 1.44,
+      "away": 1.18
+    },
+    "team_news_multiplier": {
+      "home": 0.95,
+      "away": 0.975
+    }
+  },
+  "second_opinion": {
+    "source": "api_football",
+    "status": "ok",
+    "markets": [
+      {
+        "market": "match_result",
+        "probabilities": {
+          "home": 0.45,
+          "draw": 0.45,
+          "away": 0.1
+        }
+      },
+      {
+        "market": "total_goals",
+        "line": 1.5,
+        "probabilities": null,
+        "pick": "over"
+      },
+      {
+        "market": "total_goals",
+        "line": 2.5,
+        "probabilities": null,
+        "pick": null
+      }
+    ],
+    "advice": "Combo Double chance : Arsenal or draw and +1.5 goals",
+    "raw": {
+      "winner": {
+        "id": 42,
+        "name": "Arsenal",
+        "comment": "Win or draw"
+      },
+      "win_or_draw": true,
+      "under_over": "+1.5",
+      "goals": {
+        "home": "-3.5",
+        "away": "-3.5"
+      },
+      "advice": "Combo Double chance : Arsenal or draw and +1.5 goals",
+      "percent": {
+        "home": "45%",
+        "draw": "45%",
+        "away": "10%"
+      }
+    }
+  },
+  "team_news": {
+    "lineups": {
+      "status": "not_out",
+      "expected_at": "2026-12-10T19:00:00Z"
+    },
+    "factors": [
+      {
+        "team": "home",
+        "kind": "absence",
+        "player": "Bukayo Saka",
+        "summary": "Saka is out with a hamstring injury.",
+        "misses_match": "yes",
+        "matches_missed_of_last_6": 1,
+        "sources": [
+          "https://www.bbc.co.uk/sport/football/..."
+        ],
+        "kev": {
+          "attack": {
+            "no": 0.05,
+            "small": 0.15,
+            "clear": 0.5,
+            "major": 0.3
+          },
+          "defence": {
+            "no": 0.9,
+            "small": 0.1,
+            "clear": 0.0,
+            "major": 0.0
+          }
+        },
+        "p_start": null,
+        "affects": "attack",
+        "direction": "down",
+        "level": "clear"
+      },
+      {
+        "team": "home",
+        "kind": "doubtful",
+        "player": "Gabriel",
+        "summary": "Gabriel is a doubt after a knock on Saturday.",
+        "misses_match": "likely",
+        "matches_missed_of_last_6": 0,
+        "sources": [
+          "https://www.arsenal.com/news/..."
+        ],
+        "kev": {
+          "attack": {
+            "no": 1.0,
+            "small": 0.0,
+            "clear": 0.0,
+            "major": 0.0
+          },
+          "defence": {
+            "no": 0.2,
+            "small": 0.6,
+            "clear": 0.2,
+            "major": 0.0
+          }
+        },
+        "p_start": 0.4,
+        "affects": "defence",
+        "direction": "down",
+        "level": "small"
+      },
+      {
+        "team": "away",
+        "kind": "return",
+        "player": "Kylian Mbappé",
+        "summary": "Mbappé is fit and trained on Tuesday.",
+        "misses_match": "no",
+        "matches_missed_of_last_6": null,
+        "sources": [
+          "https://www.marca.com/..."
+        ],
+        "kev": null,
+        "p_start": null,
+        "affects": null,
+        "direction": "none",
+        "level": null
+      },
+      {
+        "team": "away",
+        "kind": "rotation",
+        "player": "Thibaut Courtois",
+        "summary": "Courtois was rested at the weekend.",
+        "misses_match": "n/a",
+        "matches_missed_of_last_6": null,
+        "sources": [
+          "https://as.com/..."
+        ],
+        "kev": {
+          "attack": {
+            "no": 1.0,
+            "small": 0.0,
+            "clear": 0.0,
+            "major": 0.0
+          },
+          "defence": {
+            "no": 0.3,
+            "small": 0.7,
+            "clear": 0.0,
+            "major": 0.0
+          }
+        },
+        "p_start": null,
+        "affects": "defence",
+        "direction": "up",
+        "level": "small"
+      }
+    ]
+  },
+  "key_stats": {
+    "home": {
+      "attack": 1.38,
+      "defence": 0.74,
+      "xg_for_last6": 1.9,
+      "xg_against_last6": 0.8,
+      "league_strength": 0.04
+    },
+    "away": {
+      "attack": 1.41,
+      "defence": 0.81,
+      "xg_for_last6": 2.0,
+      "xg_against_last6": 1.1,
+      "league_strength": 0.03
+    }
+  },
+  "conclusion": "Arsenal are slight favourites at home, but Saka's absence trims their attack and the stats already rated this close. Expect a tight game: Over 1.5 is the firmer call, 2.5 is close to a coin flip. The Second Opinion leans harder to Arsenal avoiding defeat and sees few goals in Madrid's favour.",
+  "warnings": [
+    {
+      "source": "second_opinion",
+      "message": "Total Goals 2.5 not given by API-Football"
+    }
+  ],
+  "versions": {
+    "app": "2.0.0",
+    "claude_model": "sonnet",
+    "kev_model": "kev-4b",
+    "xi": 0.0019,
+    "window_seasons": 3,
+    "data_as_of": {
+      "PL": "2026-12-08",
+      "PD": "2026-12-07",
+      "uefa": "2026-12-03"
+    }
+  }
+}

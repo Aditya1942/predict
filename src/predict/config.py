@@ -1,25 +1,30 @@
-"""Settings from the environment and `.env`. Constructed by the CLI when it needs them, never at import."""
+"""Settings (spec §3): pydantic-settings over `~/.predict/.env`, then `./.env` (later wins). Env vars beat both.
+
+Built by the composition root, never at import.
+"""
 
 from pathlib import Path
 
-from pydantic import field_validator
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-DEFAULT_HOME = Path.home() / ".predict"
-ENV_FILES = ("~/.predict/.env", ".env")  # later wins, so a `.env` in the working directory overrides the home one
+PREDICT_HOME = Path.home() / ".predict"
+ENV_FILES = ("~/.predict/.env", ".env")
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ENV_FILES, env_file_encoding="utf-8", extra="ignore")
 
-    football_data_org_token: str
-    odds_api_key: str = ""
-    claude_model: str = "claude-opus-5-5"
-    kev_url: str = "http://127.0.0.1:8009"  # the local Kev server (scripts/kev-serve.sh); empty turns Kev off
-    kev_model: str = "kev-4b"
-    predict_home: Path = DEFAULT_HOME
+    football_data_org_token: str = Field(validation_alias="FOOTBALL_DATA_ORG_TOKEN")  # fixtures, required
+    api_football_key: str = Field("", validation_alias="API_FOOTBALL_KEY")  # Second Opinion; empty → skipped
+    claude_model: str = Field("sonnet", validation_alias="PREDICT_CLAUDE_MODEL")
+    kev_url: str = Field("http://127.0.0.1:8009", validation_alias="KEV_URL")  # scripts/kev-serve.sh
+    obscura_path: str = Field("", validation_alias="OBSCURA_PATH")  # when `obscura` is not on PATH
 
-    @field_validator("predict_home")
-    @classmethod
-    def _expand_home(cls, path: Path) -> Path:
-        return path.expanduser()
+    @property
+    def home(self) -> Path:
+        return PREDICT_HOME
+
+    @property
+    def cache_dir(self) -> Path:
+        return PREDICT_HOME / "cache"

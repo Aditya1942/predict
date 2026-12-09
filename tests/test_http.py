@@ -3,12 +3,11 @@ from datetime import UTC, datetime, timedelta
 import httpx
 import pytest
 
-from predict.errors import SourceError
-from predict.http import CachedHttp
-from predict.store import Store
+from predict.http import FOREVER, CachedHttp, Fetched, SourceError
 
-T0 = datetime(2026, 10, 22, 12, 0, tzinfo=UTC)
+T0 = datetime(2026, 12, 9, 12, 0, tzinfo=UTC)
 TTL = timedelta(hours=1)
+URL = "https://a.test/x"
 
 
 class FakeClock:
@@ -23,148 +22,219 @@ class FakeClock:
 
 
 class Harness:
-    def __init__(self, status: int = 200, body: str = '{"ok": true}') -> None:
+    """A CachedHttp over a MockTransport; `status`/`body`/`down` set what the next request gets."""
+
+    def __init__(self, db_path, *, status: int = 200, body: str = '{"ok": true}', fresh: bool = False) -> None:
+        self.db_path = db_path
         self.requests: list[httpx.Request] = []
         self.sleeps: list[float] = []
         self.status = status
         self.body = body
+        self.down = False
         self.clock = FakeClock()
-        self.store = Store(":memory:")
+        self.http = self.reopen(fresh=fresh)
+
+    def reopen(self, *, fresh: bool = False) -> CachedHttp:
         client = httpx.Client(transport=httpx.MockTransport(self._handle))
-        self.http = CachedHttp(self.store, client, now=self.clock, sleep=self.sleeps.append)
+        return CachedHttp(client, db_path=self.db_path, now=self.clock, sleep=self.sleeps.append, fresh=fresh)
 
     def _handle(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
+        if self.down:
+            raise httpx.ConnectError("no route", request=request)
         return httpx.Response(self.status, text=self.body)
 
 
 @pytest.fixture
-def h():
-    harness = Harness()
-    yield harness
-    harness.store.close()
+def h(tmp_path):
+    return Harness(tmp_path / "cache" / "http.db")
+
+
+# --- TTL ---
 
 
 def test_cache_hit_within_ttl_makes_no_request(h):
-    assert h.http.get_text("https://a.test/x", ttl=TTL) == '{"ok": true}'
+    assert h.http.get_text(URL, ttl=TTL) == '{"ok": true}'
     h.clock.advance(minutes=59)
-    assert h.http.get_text("https://a.test/x", ttl=TTL) == '{"ok": true}'
+    assert h.http.get_text(URL, ttl=TTL) == '{"ok": true}'
     assert len(h.requests) == 1
 
 
 def test_expired_entry_refetches(h):
-    h.http.get_text("https://a.test/x", ttl=TTL)
-    h.clock.advance(hours=1, seconds=1)
+    h.http.get_text(URL, ttl=TTL)
+    h.clock.advance(hours=1)
     h.body = "second"
-    assert h.http.get_text("https://a.test/x", ttl=TTL) == "second"
+    assert h.http.get_text(URL, ttl=TTL) == "second"
     assert len(h.requests) == 2
 
 
-def test_zero_ttl_always_refetches_but_still_stores_latest(h):
-    h.http.get_text("https://a.test/x", ttl=timedelta(0))
-    h.http.get_text("https://a.test/x", ttl=timedelta(0))
+def test_forever_never_expires(h):
+    h.http.get_text(URL, ttl=FOREVER)
+    h.clock.advance(days=3650)
+    h.http.get_text(URL, ttl=FOREVER)
+    assert len(h.requests) == 1
+
+
+def test_ttl_is_per_call(h):
+    h.http.get_text(URL, ttl=FOREVER)
+    h.clock.advance(hours=2)
+    h.http.get_text(URL, ttl=TTL)
     assert len(h.requests) == 2
-    assert h.store.cache_latest("https://a.test/x") == ('{"ok": true}', T0)
+
+
+def test_zero_ttl_always_refetches(h):
+    h.http.get_text(URL, ttl=timedelta(0))
+    h.http.get_text(URL, ttl=timedelta(0))
+    assert len(h.requests) == 2
+
+
+def test_cache_persists_in_the_db_file(h):
+    h.http.get_text(URL, ttl=TTL)
+    assert h.db_path.exists()
+    assert h.reopen().get_text(URL, ttl=TTL) == '{"ok": true}'
+    assert len(h.requests) == 1
+
+
+# --- JSON and failures ---
 
 
 def test_get_json_parses(h):
-    assert h.http.get_json("https://a.test/x", ttl=TTL) == {"ok": True}
+    assert h.http.get_json(URL, ttl=TTL) == {"ok": True}
 
 
-def test_get_json_rejects_invalid_json_without_caching():
-    h = Harness(body="<html>maintenance</html>")
-    with pytest.raises(SourceError) as e:
-        h.http.get_json("https://api.test/x", ttl=TTL)
-    assert str(e.value) == "api.test: invalid JSON"
-    assert h.store.cache_latest("https://api.test/x") is None
+def test_invalid_json_raises_and_is_not_cached(h):
+    h.body = "<html>maintenance</html>"
+    with pytest.raises(SourceError, match=r"^a\.test: invalid JSON$"):
+        h.http.get_json(URL, ttl=TTL)
     h.body = '{"ok": true}'
-    assert h.http.get_json("https://api.test/x", ttl=TTL) == {"ok": True}
+    assert h.http.get_json(URL, ttl=TTL) == {"ok": True}
     assert len(h.requests) == 2
-    h.store.close()
 
 
-def test_get_json_rejects_invalid_json_already_cached_by_get_text(h):
-    h.body = "not json"
-    assert h.http.get_text("https://a.test/x", ttl=TTL) == "not json"
-    with pytest.raises(SourceError, match="invalid JSON"):
-        h.http.get_json("https://a.test/x", ttl=TTL)
+def test_non_2xx_raises_and_is_not_cached(h):
+    h.status = 502
+    with pytest.raises(SourceError, match=r"^a\.test: HTTP 502$") as e:
+        h.http.get_text(URL, ttl=TTL)
+    assert e.value.source == "a.test"
+    h.status = 200
+    h.http.get_text(URL, ttl=TTL)
+    assert len(h.requests) == 2
 
 
-def test_non_2xx_raises_source_error_and_is_not_cached():
-    h = Harness(status=502, body="bad gateway")
-    with pytest.raises(SourceError, match="502") as e:
-        h.http.get_text("https://api.test/x", ttl=TTL)
-    assert e.value.source == "api.test"
-    assert str(e.value) == "api.test: HTTP 502"
-    assert h.store.cache_latest("https://api.test/x") is None
-    h.store.close()
+def test_transport_failure_raises_source_error(h):
+    h.down = True
+    with pytest.raises(SourceError, match=r"a\.test: .*no route"):
+        h.http.get_text(URL, ttl=TTL)
 
 
-def test_transport_failure_raises_source_error():
-    def boom(request: httpx.Request) -> httpx.Response:
-        raise httpx.ConnectError("no route", request=request)
-
-    store = Store(":memory:")
-    http = CachedHttp(store, httpx.Client(transport=httpx.MockTransport(boom)), now=FakeClock(), sleep=lambda s: None)
-    with pytest.raises(SourceError, match="api.test: .*no route"):
-        http.get_text("https://api.test/x", ttl=TTL)
-    store.close()
+# --- cache key ---
 
 
 def test_params_are_sent_and_sorted_into_the_key(h):
-    h.http.get_text("https://a.test/x", ttl=TTL, params={"b": "2", "a": "1"})
-    h.http.get_text("https://a.test/x", ttl=TTL, params={"a": "1", "b": "2"})
+    h.http.get_text(URL, ttl=TTL, params={"b": "2", "a": "1"})
+    h.http.get_text(URL, ttl=TTL, params={"a": "1", "b": "2"})
     assert len(h.requests) == 1
     assert h.requests[0].url.params["a"] == "1"
-    h.http.get_text("https://a.test/x", ttl=TTL, params={"a": "1", "b": "3"})
+    h.http.get_text(URL, ttl=TTL, params={"a": "1", "b": "3"})
     assert len(h.requests) == 2
 
 
-def test_api_key_is_sent_but_never_stored_in_a_key(h):
-    h.http.get_text("https://a.test/x", ttl=TTL, params={"q": "1", "apiKey": "SECRET"})
-    assert h.requests[0].url.params["apiKey"] == "SECRET"
-    keys = [r[0] for r in h.store._conn.execute("SELECT key FROM http_cache")]
-    assert len(keys) == 1
-    assert "SECRET" not in keys[0] and "apiKey" not in keys[0]
-    h.http.get_text("https://a.test/x", ttl=TTL, params={"q": "1", "apiKey": "OTHER"})
+def test_headers_are_sent_but_not_part_of_the_key(h):
+    h.http.get_text(URL, ttl=TTL, headers={"x-apisports-key": "SECRET1"})
+    assert h.requests[0].headers["x-apisports-key"] == "SECRET1"
+    h.http.get_text(URL, ttl=TTL, headers={"x-apisports-key": "SECRET2"})
+    assert len(h.requests) == 1
+    assert b"SECRET" not in h.db_path.read_bytes()
+
+
+# --- --fresh ---
+
+
+def test_fresh_bypasses_live_entries_only(h):
+    h.http.get_text("https://a.test/live", ttl=TTL, live=True)
+    h.http.get_text("https://a.test/csv", ttl=TTL)
+    fresh = h.reopen(fresh=True)
+    fresh.get_text("https://a.test/live", ttl=TTL, live=True)
+    fresh.get_text("https://a.test/csv", ttl=TTL)
+    assert [r.url.path for r in h.requests] == ["/live", "/csv", "/live"]
+
+
+def test_fresh_result_is_cached_for_later_runs(h):
+    fresh = h.reopen(fresh=True)
+    h.body = "new"
+    fresh.get_text(URL, ttl=TTL, live=True)
+    assert h.reopen().get_text(URL, ttl=TTL, live=True) == "new"
     assert len(h.requests) == 1
 
 
-def test_header_values_are_sent_but_not_part_of_the_key(h):
-    h.http.get_text("https://a.test/x", ttl=TTL, headers={"X-Auth-Token": "TOKEN1"})
-    assert h.requests[0].headers["X-Auth-Token"] == "TOKEN1"
-    h.http.get_text("https://a.test/x", ttl=TTL, headers={"X-Auth-Token": "TOKEN2"})
-    assert len(h.requests) == 1
-    keys = [r[0] for r in h.store._conn.execute("SELECT key FROM http_cache")]
-    assert all("TOKEN" not in k for k in keys)
+# --- stale fallback ---
+
+
+def test_fetch_reports_fresh_network_read(h):
+    got = h.http.fetch_json(URL, ttl=TTL, stale_ok=True)
+    assert got == Fetched(value={"ok": True}, fetched_at=T0, stale=False)
+
+
+def test_fetch_reports_cache_hit_with_its_fetch_time(h):
+    h.http.get_text(URL, ttl=TTL)
+    h.clock.advance(minutes=10)
+    assert h.http.fetch_text(URL, ttl=TTL) == Fetched(value='{"ok": true}', fetched_at=T0, stale=False)
+
+
+def test_stale_fallback_serves_any_age_when_source_is_down(h):
+    h.http.get_json(URL, ttl=TTL)
+    h.clock.advance(days=400)
+    h.down = True
+    assert h.http.fetch_json(URL, ttl=TTL, stale_ok=True) == Fetched(value={"ok": True}, fetched_at=T0, stale=True)
+
+
+@pytest.mark.parametrize("failure", ["down", "http_error", "bad_json"])
+def test_stale_fallback_covers_every_failure(h, failure):
+    h.http.get_json(URL, ttl=TTL)
+    h.clock.advance(hours=2)
+    if failure == "down":
+        h.down = True
+    elif failure == "http_error":
+        h.status = 500
+    else:
+        h.body = "not json"
+    assert h.http.fetch_json(URL, ttl=TTL, stale_ok=True).stale is True
+
+
+def test_stale_fallback_with_cold_cache_raises(h):
+    h.down = True
+    with pytest.raises(SourceError):
+        h.http.fetch_json(URL, ttl=TTL, stale_ok=True)
+
+
+def test_without_stale_ok_expired_entry_and_down_source_raises(h):
+    h.http.get_text(URL, ttl=TTL)
+    h.clock.advance(hours=2)
+    h.down = True
+    with pytest.raises(SourceError):
+        h.http.get_text(URL, ttl=TTL)
+
+
+def test_fresh_still_falls_back_to_stale_when_down(h):
+    h.http.get_text(URL, ttl=TTL, live=True)
+    fresh = h.reopen(fresh=True)
+    h.down = True
+    assert fresh.fetch_text(URL, ttl=TTL, live=True, stale_ok=True).stale is True
+
+
+# --- throttle ---
 
 
 def test_min_interval_sleeps_between_real_requests_to_one_host(h):
     h.http.get_text("https://a.test/one", ttl=TTL, min_interval=6.5)
     assert h.sleeps == []
+    h.clock.advance(seconds=2)
     h.http.get_text("https://a.test/two", ttl=TTL, min_interval=6.5)
-    assert h.sleeps == [pytest.approx(6.5)]
+    assert h.sleeps == [pytest.approx(4.5)]
 
 
-def test_min_interval_only_sleeps_for_the_remaining_time(h):
-    h.http.get_text("https://a.test/one", ttl=TTL, min_interval=6.5)
-    h.clock.advance(seconds=2.5)
-    h.http.get_text("https://a.test/two", ttl=TTL, min_interval=6.5)
-    assert h.sleeps == [pytest.approx(4.0)]
-    h.clock.advance(seconds=10)
-    h.http.get_text("https://a.test/three", ttl=TTL, min_interval=6.5)
-    assert len(h.sleeps) == 1
-
-
-def test_min_interval_ignores_cache_hits_and_other_hosts(h):
+def test_min_interval_is_per_host_and_skipped_on_cache_hits(h):
     h.http.get_text("https://a.test/one", ttl=TTL, min_interval=6.5)
     h.http.get_text("https://a.test/one", ttl=TTL, min_interval=6.5)
     h.http.get_text("https://b.test/one", ttl=TTL, min_interval=6.5)
-    assert h.sleeps == []
-    assert len(h.requests) == 2
-
-
-def test_no_min_interval_never_sleeps(h):
-    h.http.get_text("https://a.test/one", ttl=TTL)
-    h.http.get_text("https://a.test/two", ttl=TTL)
     assert h.sleeps == []

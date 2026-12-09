@@ -1,65 +1,64 @@
-from pathlib import Path
-
 import pytest
+from pydantic import ValidationError
 
-from predict.config import DEFAULT_HOME, Settings
+from predict.config import ENV_FILES, Settings
 
-
-def settings(**values) -> Settings:
-    return Settings(_env_file=None, football_data_org_token="token", **values)
-
-
-def test_predict_home_defaults_to_a_folder_in_the_home_directory():
-    assert settings().predict_home == DEFAULT_HOME == Path.home() / ".predict"
+ENV_NAMES = ("FOOTBALL_DATA_ORG_TOKEN", "API_FOOTBALL_KEY", "PREDICT_CLAUDE_MODEL", "KEV_URL", "OBSCURA_PATH")
 
 
-def test_predict_home_expands_a_tilde():
-    assert settings(predict_home="~/elsewhere").predict_home == Path.home() / "elsewhere"
-
-
-def test_predict_home_from_the_environment_expands_a_tilde(monkeypatch):
-    monkeypatch.setenv("PREDICT_HOME", "~/from-env")
-    assert settings().predict_home == Path.home() / "from-env"
-
-
-def test_an_absolute_predict_home_is_kept(tmp_path):
-    assert settings(predict_home=tmp_path).predict_home == tmp_path
-
-
-def _env_file(folder, *lines: str) -> None:
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / ".env").write_text("\n".join(lines) + "\n")
-
-
-@pytest.fixture
-def folders(monkeypatch, tmp_path):
-    """A fake home and a working directory, with the Settings variables cleared from the environment."""
-    home, cwd = tmp_path / "home", tmp_path / "cwd"
-    cwd.mkdir(parents=True)
-    home.mkdir()
-    monkeypatch.setenv("HOME", str(home))
-    monkeypatch.chdir(cwd)
-    for name in ("FOOTBALL_DATA_ORG_TOKEN", "ODDS_API_KEY", "KEV_URL"):
+@pytest.fixture(autouse=True)
+def clean_env(monkeypatch, tmp_path):
+    for name in ENV_NAMES:
         monkeypatch.delenv(name, raising=False)
-    return home / ".predict", cwd
+    monkeypatch.chdir(tmp_path)
 
 
-def test_settings_are_read_from_the_dot_env_in_the_predict_home(folders):
-    predict_home, _ = folders
-    _env_file(predict_home, "FOOTBALL_DATA_ORG_TOKEN=from-home", "ODDS_API_KEY=odds")
-    loaded = Settings()
-    assert (loaded.football_data_org_token, loaded.odds_api_key) == ("from-home", "odds")
+def test_defaults(monkeypatch):
+    monkeypatch.setenv("FOOTBALL_DATA_ORG_TOKEN", "tok")
+    s = Settings(_env_file=None)
+    assert s.football_data_org_token == "tok"
+    assert s.api_football_key == ""
+    assert s.claude_model == "sonnet"
+    assert s.kev_url == "http://127.0.0.1:8009"
+    assert s.obscura_path == ""
 
 
-def test_settings_are_read_from_the_dot_env_in_the_working_directory(folders):
-    _, cwd = folders
-    _env_file(cwd, "FOOTBALL_DATA_ORG_TOKEN=from-cwd")
-    assert Settings().football_data_org_token == "from-cwd"
+def test_token_is_required():
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)
 
 
-def test_the_working_directory_dot_env_wins_and_the_home_one_fills_the_rest(folders):
-    predict_home, cwd = folders
-    _env_file(predict_home, "FOOTBALL_DATA_ORG_TOKEN=from-home", "KEV_URL=http://127.0.0.1:9000")
-    _env_file(cwd, "FOOTBALL_DATA_ORG_TOKEN=from-cwd")
-    loaded = Settings()
-    assert (loaded.football_data_org_token, loaded.kev_url) == ("from-cwd", "http://127.0.0.1:9000")
+def test_env_names(monkeypatch):
+    monkeypatch.setenv("FOOTBALL_DATA_ORG_TOKEN", "tok")
+    monkeypatch.setenv("API_FOOTBALL_KEY", "af")
+    monkeypatch.setenv("PREDICT_CLAUDE_MODEL", "opus")
+    monkeypatch.setenv("KEV_URL", "http://kev:1")
+    monkeypatch.setenv("OBSCURA_PATH", "/opt/obscura")
+    s = Settings(_env_file=None)
+    assert (s.api_football_key, s.claude_model, s.kev_url, s.obscura_path) == (
+        "af",
+        "opus",
+        "http://kev:1",
+        "/opt/obscura",
+    )
+
+
+def test_home_env_file_then_local_env_file_later_wins(tmp_path):
+    home = tmp_path / "home.env"
+    local = tmp_path / "local.env"
+    home.write_text("FOOTBALL_DATA_ORG_TOKEN=home\nAPI_FOOTBALL_KEY=home-af\n")
+    local.write_text("FOOTBALL_DATA_ORG_TOKEN=local\n")
+    s = Settings(_env_file=(home, local))
+    assert s.football_data_org_token == "local"
+    assert s.api_football_key == "home-af"
+
+
+def test_default_env_files_are_home_then_cwd():
+    assert ENV_FILES == ("~/.predict/.env", ".env")
+
+
+def test_cache_dir_is_under_predict_home(monkeypatch):
+    monkeypatch.setenv("FOOTBALL_DATA_ORG_TOKEN", "tok")
+    s = Settings(_env_file=None)
+    assert s.cache_dir == s.home / "cache"
+    assert s.home.name == ".predict"

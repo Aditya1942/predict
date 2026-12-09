@@ -11,7 +11,7 @@ dependencies = [
     "rapidfuzz",
     "numpy",
     "claude-agent-sdk",
-    "typesafe-sdk",
+    "scipy",
 ]
 
 [project.scripts]
@@ -30,12 +30,16 @@ packages = ["src/predict"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src", "."]
-addopts = "--import-mode=importlib"
+addopts = "--import-mode=importlib -m 'not live'"
+markers = [
+    "live: touches the real network and services; opt in with `pytest -m live`",
+]
 
 [tool.ruff]
 line-length = 120
 target-version = "py312"
 src = ["src", "."]
+extend-exclude = [".scratch"]  # throwaway prototypes
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
