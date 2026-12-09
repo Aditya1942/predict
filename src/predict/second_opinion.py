@@ -16,7 +16,7 @@ from typing import Any, Literal
 
 from predict.find import Match, Team
 from predict.goals import LINES
-from predict.http import FOREVER, CachedHttp, SourceError, _cache_key
+from predict.http import FOREVER, CachedHttp, SourceError
 from predict.names import SOURCE_ACCEPT, SOURCE_LEAD, Aliases, normalize, score
 from predict.schema import (
     ResultProbabilities,
@@ -79,22 +79,26 @@ def _skipped(message: str, fixture_id: int | None) -> SecondOpinionResult:
 
 
 def _get(http: CachedHttp, endpoint: str, params: dict, headers: dict, *, ttl: timedelta, live: bool) -> dict[str, Any]:
-    """GET one endpoint; API-Football reports errors (credits, plan limits, bad key) in `errors` on HTTP 200."""
-    url = BASE_URL + endpoint
-    body = http.get_json(url, ttl=ttl, params=params, headers=headers, live=live)
+    """GET one endpoint; API-Football reports errors (credits, plan limits, bad key) in `errors` on HTTP 200.
+    Such a body is rejected by `_check_errors`, so CachedHttp never caches it."""
+    try:
+        return http.get_json(
+            BASE_URL + endpoint, ttl=ttl, params=params, headers=headers, live=live, check=_check_errors
+        )
+    except SourceError as exc:
+        if exc.detail.startswith(_API_ERROR):
+            raise _Skip(f"API-Football {endpoint}: {exc.detail.removeprefix(_API_ERROR)}") from exc
+        raise
+
+
+_API_ERROR = "API error: "
+
+
+def _check_errors(body: Any) -> None:
     errors = body.get("errors") if isinstance(body, dict) else "not a JSON object"
     if errors:
-        _forget(http, url, params)
         detail = "; ".join(f"{k}: {v}" for k, v in errors.items()) if isinstance(errors, dict) else str(errors)
-        raise _Skip(f"API-Football {endpoint}: {detail}")
-    return body
-
-
-def _forget(http: CachedHttp, url: str, params: dict) -> None:
-    """CachedHttp caches any parseable body, so an `errors` body (HTTP 200) would be served until the ttl ends
-    (forever for fixtures). Overwrite it with an unparseable body, which CachedHttp refetches on the next read.
-    TODO: replace with a CachedHttp hook to reject a body before caching."""
-    http._cache.put(_cache_key(url, params), "", datetime.now(UTC))
+        raise SourceError("api-football", _API_ERROR + detail)
 
 
 # --- fixture id ---

@@ -238,3 +238,27 @@ def test_min_interval_is_per_host_and_skipped_on_cache_hits(h):
     h.http.get_text("https://a.test/one", ttl=TTL, min_interval=6.5)
     h.http.get_text("https://b.test/one", ttl=TTL, min_interval=6.5)
     assert h.sleeps == []
+
+
+# --- check ---
+
+
+def _reject_errors(body):
+    if body.get("errors"):
+        raise SourceError("api", "API error")
+
+
+def test_check_rejects_body_without_caching_it(h):
+    h.body = '{"errors": {"requests": "limit reached"}}'
+    with pytest.raises(SourceError, match="API error"):
+        h.http.get_json(URL, ttl=FOREVER, check=_reject_errors)
+    h.body = '{"errors": [], "ok": true}'
+    assert h.http.get_json(URL, ttl=FOREVER, check=_reject_errors)["ok"] is True
+    assert len(h.requests) == 2
+
+
+def test_check_rejection_falls_back_to_stale(h):
+    h.http.get_json(URL, ttl=TTL, check=_reject_errors)
+    h.clock.advance(hours=2)
+    h.body = '{"errors": {"requests": "limit reached"}}'
+    assert h.http.fetch_json(URL, ttl=TTL, check=_reject_errors, stale_ok=True).stale is True

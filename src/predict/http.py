@@ -6,7 +6,9 @@ Every source takes one CachedHttp; tests swap the httpx transport for `MockTrans
 - `live=True` marks a live cache (fixtures, dossier, Second Opinion): `fresh=True` (`--fresh`) skips reading it,
   and the new response still replaces it.
 - `stale_ok=True` on `fetch_*`: when the source fails, return the last cached body of any age, flagged `stale`.
-- Only successful, parseable bodies are cached. Headers (API keys) are never part of the cache key.
+- Only successful, parseable bodies are cached; `check` (fetch_json/get_json) can reject a parsed body by raising
+  SourceError (e.g. an API reporting errors on HTTP 200), which then counts as a source failure.
+  Headers (API keys) are never part of the cache key.
 """
 
 import json
@@ -87,8 +89,9 @@ class CachedHttp:
         min_interval: float = 0.0,
         live: bool = False,
         stale_ok: bool = False,
+        check: Callable[[Any], None] | None = None,
     ) -> Fetched[Any]:
-        return self._fetch(url, ttl, params, headers, min_interval, live, stale_ok, parse=json.loads)
+        return self._fetch(url, ttl, params, headers, min_interval, live, stale_ok, parse=json.loads, check=check)
 
     def _fetch[T](
         self,
@@ -101,6 +104,7 @@ class CachedHttp:
         stale_ok: bool,
         *,
         parse: Callable[[str], T],
+        check: Callable[[T], None] | None = None,
     ) -> Fetched[T]:
         key = _cache_key(url, params)
         host = httpx.URL(url).host
@@ -115,6 +119,8 @@ class CachedHttp:
         try:
             body = self._request(host, url, params, headers, min_interval)
             value = _parsed(host, body, parse)  # validate before caching a bad body
+            if check is not None:
+                check(value)
         except SourceError:
             if stale_ok and cached is not None:
                 try:
