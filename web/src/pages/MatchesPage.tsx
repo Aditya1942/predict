@@ -29,7 +29,6 @@ export function MatchesPage() {
     return d
   }, [now])
   const todayKey = localISODate(today)
-  const selectedDay = params.get('day') ?? todayKey
   const selectedComp = params.get('c')
 
   // Fetch the whole window once (one day of slack each side for time zones); filter client-side.
@@ -59,6 +58,10 @@ export function MatchesPage() {
       }),
     [today, byDay],
   )
+
+  // No ?day= in the URL: open on today, or on the first upcoming day that has Matches.
+  const firstDayWithMatches = days.find((d) => d.key >= todayKey && d.count > 0)?.key
+  const selectedDay = params.get('day') ?? (byDay.has(todayKey) ? todayKey : (firstDayWithMatches ?? todayKey))
 
   const dayMatches = byDay.get(selectedDay) ?? []
 
@@ -126,7 +129,7 @@ export function MatchesPage() {
     <PageContainer className="pt-0 sm:pt-0">
       {/* sticky day strip */}
       <div className="sticky top-14 z-20 -mx-4 border-b border-line bg-canvas/85 px-4 pt-3 pb-2 backdrop-blur-md sm:-mx-6 sm:px-6">
-        <DayStrip days={days} selected={selectedDay} today={todayKey} onSelect={(key) => update({ day: key === todayKey ? null : key })} />
+        <DayStrip days={days} selected={selectedDay} today={todayKey} onSelect={(key) => update({ day: key })} />
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-6">
