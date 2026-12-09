@@ -1,0 +1,66 @@
+{
+  "home": {
+    "lineup_confirmed": false,
+    "factors": [
+      {
+        "kind": "absence",
+        "player": "Bukayo Saka",
+        "summary": "Saka has a hamstring injury and is ruled out for three weeks.",
+        "misses_match": "yes",
+        "matches_missed_of_last_6": 0,
+        "in_starting_xi": null,
+        "sources": ["https://www.arsenal.com/news/team-news"]
+      },
+      {
+        "kind": "doubtful",
+        "player": "William Saliba",
+        "summary": "Saliba is a doubt with a knock picked up in training; Arteta will assess him on Friday.",
+        "misses_match": "likely",
+        "matches_missed_of_last_6": 1,
+        "in_starting_xi": null,
+        "sources": ["https://www.bbc.co.uk/sport/football/arsenal"]
+      },
+      {
+        "kind": "absence",
+        "player": "Gabriel Jesus",
+        "summary": "Jesus has recovered from his knee injury and is available.",
+        "misses_match": "no",
+        "matches_missed_of_last_6": 6,
+        "in_starting_xi": null,
+        "sources": ["https://www.skysports.com/arsenal"]
+      }
+    ]
+  },
+  "away": {
+    "lineup_confirmed": false,
+    "factors": [
+      {
+        "kind": "absence",
+        "player": "Filip Jorgensen",
+        "summary": "Backup goalkeeper Jorgensen is out with a finger injury.",
+        "misses_match": "yes",
+        "matches_missed_of_last_6": 2,
+        "in_starting_xi": null,
+        "sources": ["https://www.chelseafc.com/en/news"]
+      },
+      {
+        "kind": "hot_streak",
+        "player": "Cole Palmer",
+        "summary": "Palmer has scored in each of Chelsea's last five league matches.",
+        "misses_match": "n/a",
+        "matches_missed_of_last_6": null,
+        "in_starting_xi": null,
+        "sources": ["https://www.espn.com/soccer/team/_/id/363/chelsea", "https://www.fotmob.com/teams/8455/chelsea"]
+      },
+      {
+        "kind": "rotation",
+        "player": "Enzo Fernandez",
+        "summary": "Fernandez may be rested ahead of the midweek cup tie.",
+        "misses_match": "n/a",
+        "matches_missed_of_last_6": null,
+        "in_starting_xi": null,
+        "sources": ["https://www.sofascore.com/team/football/chelsea/38"]
+      }
+    ]
+  }
+}

@@ -1,0 +1,147 @@
+{
+  "state": {
+    "match": {
+      "home": "Arsenal FC",
+      "away": "Chelsea FC",
+      "competition": "Premier League",
+      "kickoff": "2026-12-13T17:30:00+00:00",
+      "today": "2026-12-09"
+    },
+    "team_news": {
+      "home": {
+        "team": "Arsenal FC",
+        "lineup_confirmed": false,
+        "factors": [
+          {
+            "kind": "absence",
+            "player": "Bukayo Saka",
+            "summary": "Saka has a hamstring injury and is ruled out for three weeks.",
+            "misses_match": "yes",
+            "matches_missed_of_last_6": 0
+          },
+          {
+            "kind": "doubtful",
+            "player": "William Saliba",
+            "summary": "Saliba is a doubt with a knock picked up in training; Arteta will assess him on Friday.",
+            "misses_match": "likely",
+            "matches_missed_of_last_6": 1
+          },
+          {
+            "kind": "absence",
+            "player": "Gabriel Jesus",
+            "summary": "Jesus has recovered from his knee injury and is available.",
+            "misses_match": "no",
+            "matches_missed_of_last_6": 6
+          }
+        ]
+      },
+      "away": {
+        "team": "Chelsea FC",
+        "lineup_confirmed": false,
+        "factors": [
+          {
+            "kind": "absence",
+            "player": "Filip Jorgensen",
+            "summary": "Backup goalkeeper Jorgensen is out with a finger injury.",
+            "misses_match": "yes",
+            "matches_missed_of_last_6": 2
+          },
+          {
+            "kind": "hot_streak",
+            "player": "Cole Palmer",
+            "summary": "Palmer has scored in each of Chelsea's last five league matches.",
+            "misses_match": "n/a",
+            "matches_missed_of_last_6": null
+          }
+        ]
+      }
+    }
+  },
+  "model": "kev-latest",
+  "questions": {
+    "home0_attack": {
+      "type": "score",
+      "instructions": "How much does this news change how many chances Arsenal FC creates in this Match? News: Saka has a hamstring injury and is ruled out for three weeks.",
+      "criteria": [
+        "No real change: a fringe or backup player (for example the backup goalkeeper or an unused substitute), or an absence that has already lasted most of the team's last 6 matches",
+        "Small change: a rotation player, or a starter with a like-for-like replacement (for example one of several similar central midfielders)",
+        "Clear change: a regular starter whose replacement is noticeably weaker (for example the first-choice centre-back replaced by a youth player)",
+        "Major change: the team's key player in this area with no comparable replacement (for example the top scorer or main creator for chances created, the first-choice goalkeeper or defensive leader for chances conceded)"
+      ]
+    },
+    "home0_defence": {
+      "type": "score",
+      "instructions": "How much does this news change how many chances Arsenal FC concedes in this Match? News: Saka has a hamstring injury and is ruled out for three weeks.",
+      "criteria": [
+        "No real change: a fringe or backup player (for example the backup goalkeeper or an unused substitute), or an absence that has already lasted most of the team's last 6 matches",
+        "Small change: a rotation player, or a starter with a like-for-like replacement (for example one of several similar central midfielders)",
+        "Clear change: a regular starter whose replacement is noticeably weaker (for example the first-choice centre-back replaced by a youth player)",
+        "Major change: the team's key player in this area with no comparable replacement (for example the top scorer or main creator for chances created, the first-choice goalkeeper or defensive leader for chances conceded)"
+      ]
+    },
+    "home1_attack": {
+      "type": "score",
+      "instructions": "How much does this news change how many chances Arsenal FC creates in this Match? News: Saliba is a doubt with a knock picked up in training; Arteta will assess him on Friday.",
+      "criteria": [
+        "No real change: a fringe or backup player (for example the backup goalkeeper or an unused substitute), or an absence that has already lasted most of the team's last 6 matches",
+        "Small change: a rotation player, or a starter with a like-for-like replacement (for example one of several similar central midfielders)",
+        "Clear change: a regular starter whose replacement is noticeably weaker (for example the first-choice centre-back replaced by a youth player)",
+        "Major change: the team's key player in this area with no comparable replacement (for example the top scorer or main creator for chances created, the first-choice goalkeeper or defensive leader for chances conceded)"
+      ]
+    },
+    "home1_defence": {
+      "type": "score",
+      "instructions": "How much does this news change how many chances Arsenal FC concedes in this Match? News: Saliba is a doubt with a knock picked up in training; Arteta will assess him on Friday.",
+      "criteria": [
+        "No real change: a fringe or backup player (for example the backup goalkeeper or an unused substitute), or an absence that has already lasted most of the team's last 6 matches",
+        "Small change: a rotation player, or a starter with a like-for-like replacement (for example one of several similar central midfielders)",
+        "Clear change: a regular starter whose replacement is noticeably weaker (for example the first-choice centre-back replaced by a youth player)",
+        "Major change: the team's key player in this area with no comparable replacement (for example the top scorer or main creator for chances created, the first-choice goalkeeper or defensive leader for chances conceded)"
+      ]
+    },
+    "home1_starts": {
+      "type": "noul",
+      "instructions": "Will William Saliba start this Match for Arsenal FC?"
+    },
+    "away0_attack": {
+      "type": "score",
+      "instructions": "How much does this news change how many chances Chelsea FC creates in this Match? News: Backup goalkeeper Jorgensen is out with a finger injury.",
+      "criteria": [
+        "No real change: a fringe or backup player (for example the backup goalkeeper or an unused substitute), or an absence that has already lasted most of the team's last 6 matches",
+        "Small change: a rotation player, or a starter with a like-for-like replacement (for example one of several similar central midfielders)",
+        "Clear change: a regular starter whose replacement is noticeably weaker (for example the first-choice centre-back replaced by a youth player)",
+        "Major change: the team's key player in this area with no comparable replacement (for example the top scorer or main creator for chances created, the first-choice goalkeeper or defensive leader for chances conceded)"
+      ]
+    },
+    "away0_defence": {
+      "type": "score",
+      "instructions": "How much does this news change how many chances Chelsea FC concedes in this Match? News: Backup goalkeeper Jorgensen is out with a finger injury.",
+      "criteria": [
+        "No real change: a fringe or backup player (for example the backup goalkeeper or an unused substitute), or an absence that has already lasted most of the team's last 6 matches",
+        "Small change: a rotation player, or a starter with a like-for-like replacement (for example one of several similar central midfielders)",
+        "Clear change: a regular starter whose replacement is noticeably weaker (for example the first-choice centre-back replaced by a youth player)",
+        "Major change: the team's key player in this area with no comparable replacement (for example the top scorer or main creator for chances created, the first-choice goalkeeper or defensive leader for chances conceded)"
+      ]
+    },
+    "away1_attack": {
+      "type": "score",
+      "instructions": "How much does this news change how many chances Chelsea FC creates in this Match? News: Palmer has scored in each of Chelsea's last five league matches.",
+      "criteria": [
+        "No real change: a fringe or backup player (for example the backup goalkeeper or an unused substitute), or an absence that has already lasted most of the team's last 6 matches",
+        "Small change: a rotation player, or a starter with a like-for-like replacement (for example one of several similar central midfielders)",
+        "Clear change: a regular starter whose replacement is noticeably weaker (for example the first-choice centre-back replaced by a youth player)",
+        "Major change: the team's key player in this area with no comparable replacement (for example the top scorer or main creator for chances created, the first-choice goalkeeper or defensive leader for chances conceded)"
+      ]
+    },
+    "away1_defence": {
+      "type": "score",
+      "instructions": "How much does this news change how many chances Chelsea FC concedes in this Match? News: Palmer has scored in each of Chelsea's last five league matches.",
+      "criteria": [
+        "No real change: a fringe or backup player (for example the backup goalkeeper or an unused substitute), or an absence that has already lasted most of the team's last 6 matches",
+        "Small change: a rotation player, or a starter with a like-for-like replacement (for example one of several similar central midfielders)",
+        "Clear change: a regular starter whose replacement is noticeably weaker (for example the first-choice centre-back replaced by a youth player)",
+        "Major change: the team's key player in this area with no comparable replacement (for example the top scorer or main creator for chances created, the first-choice goalkeeper or defensive leader for chances conceded)"
+      ]
+    }
+  }
+}
