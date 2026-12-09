@@ -67,3 +67,20 @@ milan = ["AC Milan", "FC Internazionale Milano"]
 "Sint-Truidense" = "Sint-Truidense VV"
 
 [api_football]
+
+[fixturedownload]
+# fixturedownload.com feed names (Upcoming Matches table). Only names fuzzy matching gets wrong.
+"Man City" = "Manchester City FC"
+"Man Utd" = "Manchester United FC"
+"Nott'm Forest" = "Nottingham Forest FC"
+"Spurs" = "Tottenham Hotspur FC"
+"R. Racing Club" = "Real Racing Club de Santander"
+"RC Deportivo" = "RC Deportivo La Coruña"
+"Real Betis" = "Real Betis Balompié"
+"Real Sociedad" = "Real Sociedad de Fútbol"
+"ESTAC Troyes" = "ES Troyes AC"
+"Havre Athletic Club" = "Le Havre AC"
+"AEK Athens" = "PAE AEK"
+"B. Dortmund" = "Borussia Dortmund"
+"S. Bratislava" = "ŠK Slovan Bratislava"
+"Sporting CP" = "Sporting Clube de Portugal"

@@ -13,7 +13,7 @@ from rapidfuzz import fuzz
 
 SOURCE_ACCEPT = 90.0  # a source name maps to a canonical name scoring at least this ...
 SOURCE_LEAD = 5.0  # ... and leading the runner-up by this much
-SOURCES = ("football_data_couk", "uefa", "api_football")
+SOURCES = ("football_data_couk", "uefa", "api_football", "fixturedownload")
 
 _CLUB_TOKENS = frozenset(
     {"fc", "afc", "cf", "sc", "ac", "as", "ssc", "rc", "rcd", "cd", "ud", "ca", "club", "de", "calcio", "1"}

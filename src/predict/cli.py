@@ -3,6 +3,8 @@
 predict "<match>" [--date YYYY-MM-DD] [--fresh] [--no-news] [--json]
 predict history [--team <name>] [--limit N]
 predict history <id> [--json]
+predict upcoming sync [--since YYYY-MM-DD] [--competition CODE ...]
+predict upcoming [list] [--since YYYY-MM-DD] [--days N] [--competition CODE] [--json]
 """
 
 import argparse
@@ -24,6 +26,10 @@ def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     if args[:1] == ["history"]:
         return _history(_history_parser().parse_args(args[1:]))
+    if args[:1] == ["upcoming"]:
+        from predict.upcoming_cli import upcoming
+
+        return upcoming(args[1:])
     return _predict(_predict_parser().parse_args(args))
 
 
