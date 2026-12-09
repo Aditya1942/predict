@@ -10,7 +10,7 @@ Is there a free, already-trained gradient-boosted (or similar ML) football model
 
 ## Answer
 
-Full notes: `docs/research/pretrained-gbdt.md` on branch `research/pretrained-gbdt` (pushed, never merged).
+Full notes: `docs/research/pretrained-gbdt.md` (merged to main).
 
 **None worth it; stay parametric.**
 - No maintained, licensed, documented pre-trained model for these Competitions exists. Closest: `dagbolade/all_leagues-_prediction` (current to 2026-08, 1X2 + totals) but no licence, tied to its own pipeline, log-loss 1.022 vs ~1.07 base-rate guess.

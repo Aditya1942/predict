@@ -269,7 +269,7 @@ Flow: Claude researches one News Dossier per team → one Kev request scores eve
 ## 11. Prediction document, schema v1 ([Output prototype](../../.scratch/predict-rewrite/issues/09-output-prototype.md))
 
 - The Prediction is one JSON document. It is the CLI's `--json` output, the Prediction History body, and the future API response. Pydantic models in `schema` build it; `render` parses it back through the same models.
-- Sample: `.scratch/predict-rewrite/prototype/prediction-sample.json` (also on branch `prototype/output-json`).
+- Sample: `.scratch/predict-rewrite/prototype/prediction-sample.json`.
 
 ```
 schema_version: 1

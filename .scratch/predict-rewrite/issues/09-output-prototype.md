@@ -11,7 +11,7 @@ What does one Prediction look like in the terminal: three Markets with our % and
 
 ## Answer
 
-User, 2026-12-09 (prototype). Prototype: `.scratch/predict-rewrite/prototype/output_variants.py` + `prediction-sample.json` on branch `prototype/output-json` (pushed, never merged).
+User, 2026-12-09 (prototype). Prototype: `.scratch/predict-rewrite/prototype/output_variants.py` + `prediction-sample.json`.
 
 - **Output is JSON first.** Each Prediction is one JSON document: the later API response, and the Prediction History JSON body ([Prediction History: what and where](08-prediction-history.md)). The terminal view only parses and renders that JSON; it never reads pipeline objects.
 - **CLI:** renders the view by default; `--json` prints the raw document.

@@ -10,7 +10,7 @@ Which site can we read pre-match Team News from, programmatically, for top-5 lea
 
 ## Answer
 
-Full notes: `docs/research/live-team-news.md` on branch `research/live-team-news` (pushed, never merged).
+Full notes: `docs/research/live-team-news.md` (merged to main).
 
 - **Primary: API-Football** (keyed, ToS allows scripted use, all six Competitions). `/injuries?fixture=` → player, type (Missing Fixture / Questionable), reason (Knee Injury, Suspended); no expected-return date. `/fixtures/lineups` → confirmed XI only, no predicted XI. ~3 req/Prediction on free 100/day — but free may not cover season 2026 (check: `/injuries?league=39&season=2026`).
 - **Fallback: ESPN + FPL** (unkeyed GETs, best-effort). ESPN: all six comps, confirmed lineups + last-5 form, no injuries; ToS forbids scripts. FPL `bootstrap-static`: Premier League only, best injury data (status, "Expected back 20 Dec", chance of playing).

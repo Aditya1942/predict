@@ -10,7 +10,7 @@ What does API-Football v3 give us for a Second Opinion and possibly as the fixtu
 
 ## Answer
 
-Full notes: `docs/research/api-football.md` on branch `research/api-football` (pushed, never merged).
+Full notes: `docs/research/api-football.md` (merged to main).
 
 - Match Result: `/predictions?fixture=` → `predictions.percent` home/draw/away as strings ("45%"), likely multiples of 5. Usable Second Opinion.
 - Total Goals 1.5/2.5: **no probability**. `under_over` is a single pick string (`-1.5`…`+4.5`, sometimes null; one guide shows "Over 2.5" format, parse both). Show direction only when it names or implies our Line (`-1.5` ⇒ Under 2.5).
