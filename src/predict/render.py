@@ -66,7 +66,7 @@ def _pct(p: float) -> str:
 
 
 def _num(value: float | None) -> str:
-    return DASH if value is None else f"{value}"
+    return DASH if value is None else f"{value:.2f}"
 
 
 def _match_name(doc: Prediction) -> str:

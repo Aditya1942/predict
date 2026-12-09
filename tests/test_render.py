@@ -84,7 +84,7 @@ def test_key_stats_panel(data):
     (strength,) = lines_with(out, "Team Strength")
     assert "1.38 / 0.74" in strength and "1.41 / 0.81" in strength
     (xg,) = lines_with(out, "xG for/against")
-    assert "1.9 / 0.8" in xg and "2.0 / 1.1" in xg
+    assert "1.90 / 0.80" in xg and "2.00 / 1.10" in xg
     (league,) = lines_with(out, "League Strength")
     assert "+0.04" in league and "+0.03" in league
 
