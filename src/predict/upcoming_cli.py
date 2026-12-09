@@ -17,13 +17,14 @@ from predict.http import CachedHttp
 from predict.names import Aliases
 from predict.upcoming import FEEDS, SOURCE, SyncReport, UpcomingStore, obscura_fetch, sync
 
-DEFAULT_SINCE = date(2026, 12, 10)
+# Matches that kicked off this long ago may still be in play, so a sync keeps them.
+IN_PLAY_WINDOW = timedelta(hours=3)
 
 
 def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="predict upcoming", description="The Upcoming Matches table.")
     p.add_argument("action", nargs="?", choices=["list", "sync"], default="list")
-    p.add_argument("--since", type=date.fromisoformat, help=f"first day (default: later of today, {DEFAULT_SINCE})")
+    p.add_argument("--since", type=date.fromisoformat, help="first day (default: 3h ago, for in-play)")
     p.add_argument("--days", type=int, default=30, help="list: days from --since (default 30)")
     p.add_argument("--competition", action="append", choices=list(FEEDS), help="repeatable; default all six")
     p.add_argument("--json", action="store_true", help="list: JSON rows")
@@ -63,7 +64,8 @@ def upcoming(argv: list[str]) -> int:
 
 
 def default_since(now: datetime) -> datetime:
-    return datetime.combine(max(now.date(), DEFAULT_SINCE), time(), UTC)
+    """Not the start of today's UTC date: that drops evening kickoffs still ahead in time zones east of UTC."""
+    return now - IN_PLAY_WINDOW
 
 
 def _sync(store: UpcomingStore, settings, since: datetime, now: datetime, codes: list[str], err: Console) -> int:
