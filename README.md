@@ -1,54 +1,60 @@
 # predict
 
-Football match probabilities from the terminal. Name a match (or one team) and it finds the next
-fixture in the top five leagues and the Champions League, rates both teams from current form and
-season stats, researches team news (injuries, suspensions, lineups) with Claude, and prints
-probabilities for Match Result, BTTS, total goals and each team's goals. It sets them next to the bookmakers'
-odds and flags the biggest disagreements as Hot Takes. Every Prediction is saved to a log and scored
-once the match is played. Predictions lock at kickoff.
+Football Match probabilities from the terminal. Name a Match (or one team) and it finds the next Match in the
+Premier League, La Liga, Bundesliga, Serie A, Ligue 1 or Champions League, and gives three Markets: Match Result,
+Total Goals 1.5 and Total Goals 2.5, each with a % and a Pick.
+
+- A time-decayed Dixon-Coles goals model sets every % (plus League Strength for Champions League Matches).
+- Team News is researched by Claude and scored by local Kev into a small, capped nudge to Projected Goals.
+- API-Football's prediction is shown beside ours as a Second Opinion, never blended in.
+- Claude writes a short Conclusion. Every Prediction is saved to the Prediction History.
 
 ## Setup
 
 1. `uv sync`
-2. Log in to Claude Code once by running `claude`. Research runs on that subscription login.
+2. Log in to Claude once: `claude login`. Claude runs on that subscription login; do not set `ANTHROPIC_API_KEY`.
 3. Put your keys in `~/.predict/.env` (a `.env` in the current directory overrides it; see `.env.example`):
 
-```
-FOOTBALL_DATA_ORG_TOKEN=...   # required, free signup at football-data.org
-ODDS_API_KEY=...              # optional, free at the-odds-api.com; no key, no bookmaker odds
-```
+   ```
+   FOOTBALL_DATA_ORG_TOKEN=...   # required, free at football-data.org
+   API_FOOTBALL_KEY=...          # optional, free at api-football.com; no key, no Second Opinion
+   # PREDICT_CLAUDE_MODEL=sonnet
+   # KEV_URL=http://127.0.0.1:8009
+   # OBSCURA_PATH=                # only if `obscura` is not on PATH
+   ```
 
-Team News is scored by Kev running on this Mac, weights on the external SSD. Start it in its own terminal
-before predicting: `scripts/kev-serve.sh` (first-time setup is at the top of the script). Not running, no
-team news adjustment.
-
-Do not set `ANTHROPIC_API_KEY`. Claude would then bill that API key instead of your subscription
-(the CLI warns if it is set).
+4. Start Kev in its own terminal before predicting: `scripts/kev-serve.sh`. Not running, the Prediction still
+   runs, with no Team News nudge and a warning.
 
 ## Usage
 
-```
-uv run predict "Arsenal v Chelsea"    # the next meeting of the two teams
-uv run predict arsenal --share        # one team: its next match; also prints a group-chat version and copies it
-uv run predict arsenal --fresh        # ignore the cached team news and research again
-uv run predict arsenal --model ID     # Claude model for this run (e.g. claude-sonnet-5-5)
-uv run predict log                    # the Prediction Log: hit rates, Hot Takes, recent results
-```
-
-The first run downloads team lists (about 1 minute); later runs reuse the cache in `~/.predict`.
-
-## Before trusting the numbers
-
-Run the backtest, which compares the stats model with bookmaker closing odds:
-
-```
-uv run python -m predict.backtest --season 2025
+```sh
+uv run predict "Arsenal"                          # Arsenal's next Match
+uv run predict "Arsenal v Real Madrid"            # next Match between them (also vs, -, –, —)
+uv run predict "Inter" --date 2026-12-14          # the Match on that date (within 14 days)
+uv run predict "Arsenal" --no-news                # skip Team News (Claude + Kev); stats only
+uv run predict "Arsenal" --fresh                  # re-fetch fixtures, Team News and Second Opinion
+uv run predict "Arsenal" --json                   # raw Prediction document instead of the view
+uv run predict history [--team arsenal] [--limit 20]   # past Predictions, newest first
+uv run predict history 1 [--json]                 # redraw one stored Prediction
 ```
 
-See [docs/backtest-2025.md](docs/backtest-2025.md) for what it checks and its status.
+- A full Prediction takes about 1 minute (mostly Claude). The first run takes ~2 minutes more while it caches
+  team lists and UEFA results.
+- Caches live in `~/.predict/cache/`; delete it for a full reset. History is `~/.predict/history.db`.
+- If a team name is ambiguous the terminal asks; under `--json` it stops with the candidates.
+
+## Development
+
+```sh
+uv run pytest           # never touches the network
+uv run pytest -m live   # one real Prediction end to end (needs keys, Claude login, Kev); saves nothing
+uv run ruff check
+```
 
 ## More
 
-- [How to run and use it](docs/HOW-TO-RUN.md): full step-by-step guide
-- [GLOSSARY.md](GLOSSARY.md): the terms used here (Match, Market, Hot Take, News Factor, ...)
-- [Design spec](docs/superpowers/specs/2026-10-22-predict-design.md)
+- [Spec](docs/specs/2026-12-09-predict-rewrite.md): what it does and why
+- [GLOSSARY.md](GLOSSARY.md): the terms used here (Match, Market, Pick, News Factor, ...)
+- [ADR 0001](docs/adr/0001-stats-model-sets-probabilities-ai-only-adjusts.md): the stats model sets the %; AI only adjusts
+- v1 lives on branch `archive/v1`
