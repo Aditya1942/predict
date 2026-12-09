@@ -57,4 +57,4 @@ uv run ruff check
 - [Spec](docs/specs/2026-12-09-predict-rewrite.md): what it does and why
 - [GLOSSARY.md](GLOSSARY.md): the terms used here (Match, Market, Pick, News Factor, ...)
 - [ADR 0001](docs/adr/0001-stats-model-sets-probabilities-ai-only-adjusts.md): the stats model sets the %; AI only adjusts
-- v1 lives on branch `archive/v1`
+- v1 lives at commit `a844373` (branch `archive/v1` was deleted)
