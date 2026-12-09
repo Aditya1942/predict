@@ -42,7 +42,7 @@ def render_history(docs: list[Prediction], console: Console) -> None:
         return
     table = Table(box=None, padding=(0, 2))
     for column in ("#", "Made", "Match", "Kickoff", "Picks"):
-        table.add_column(column, no_wrap=True)
+        table.add_column(column, no_wrap=column in ("#", "Made", "Kickoff"))  # long Match/Picks wrap
     for doc in docs:
         table.add_row(
             f"#{doc.id}" if doc.id is not None else DASH,
