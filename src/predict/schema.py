@@ -1,8 +1,11 @@
-"""The Prediction document, schema v1 (spec §11).
+"""The Prediction document, schema v2 (spec §11; v2 adds `scorelines`).
 
 One JSON document is the CLI's `--json` output, the Prediction History body and the future API response.
 The pipeline builds these models, history stores `model_dump_json()`, and render parses it back through them.
 Every field is always written; "absent" values are `null`, never missing keys.
+
+Versions: v1 documents (stored before Scoreline Probabilities existed) still parse, with `scorelines` = null;
+readers fill it in on read (`goals.with_scorelines`). New documents are v2 and always carry `scorelines`.
 """
 
 from datetime import date
@@ -189,11 +192,24 @@ class Versions(_Model):
     data_as_of: dict[str, date]  # per league code, and "uefa"
 
 
+# --- scoreline probabilities ---
+
+SCORELINE_CAP = 5  # grid rows/columns 0..5, then one "6+" tail bucket
+
+
+class Scorelines(_Model):
+    """Scoreline Probabilities: P(final score). `grid[h][a]` for h, a in 0..5; index 6 is the "6+" tail on that
+    side. Sums to 1. From the same Dixon-Coles grid as the Markets (`goals.score_grid`, final Projected Goals)."""
+
+    rho: float  # the Dixon-Coles ρ used
+    grid: list[list[Probability]]
+
+
 # --- document ---
 
 
 class Prediction(_Model):
-    schema_version: Literal[1]
+    schema_version: Literal[1, 2]
     id: int | None  # assigned by the Prediction History on save
     made_at: AwareDatetime
     match: Match
@@ -205,3 +221,4 @@ class Prediction(_Model):
     conclusion: str | None
     warnings: list[Warning]
     versions: Versions
+    scorelines: Scorelines | None = None  # v2; None only in v1 documents

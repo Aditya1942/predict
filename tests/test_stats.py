@@ -409,3 +409,14 @@ def test_league_strength_name_map_follows_overrides_over_fuzzy_lookalikes():
     assert stats._bulk_couk_name(Aliases(), psg, names) == "Paris FC"  # the trap the override exists for
     atleti = Club("50124", "Atleti", "Atlético de Madrid", "ESP")
     assert stats._bulk_couk_name(Aliases.load(), atleti, ["Ath Bilbao", "Ath Madrid", "Real Madrid"]) == "Ath Madrid"
+
+
+def test_cached_rho_reads_the_fit_a_competition_uses(tmp_path):
+    from predict._stats_fit import LeagueFit
+
+    fit = LeagueFit(date(2026, 12, 8), 1.2, -0.07, {"Arsenal": (1.4, 0.8)}, {"Arsenal": None})
+    stats._write(tmp_path / "fits" / "E0.json", stats._league_json("E0", fit))
+    assert stats.cached_rho(tmp_path, "PL") == pytest.approx(-0.07)
+    assert stats.cached_rho(tmp_path, "PD") is None  # no cached fit
+    assert stats.cached_rho(tmp_path, "CL") is None
+    assert stats.cached_rho(tmp_path, "XX") is None

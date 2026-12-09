@@ -5,8 +5,10 @@ Built by the composition root, never at import.
 
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, ValidationError
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from predict.errors import Stop
 
 PREDICT_HOME = Path.home() / ".predict"
 ENV_FILES = ("~/.predict/.env", ".env")
@@ -28,3 +30,12 @@ class Settings(BaseSettings):
     @property
     def cache_dir(self) -> Path:
         return PREDICT_HOME / "cache"
+
+
+def load_settings() -> Settings:
+    """Settings, or a Stop naming the missing keys."""
+    try:
+        return Settings()
+    except ValidationError as exc:
+        missing = ", ".join(str(e["loc"][0]).upper() for e in exc.errors())
+        raise Stop(f"missing config: {missing} (set it in ~/.predict/.env)") from exc

@@ -10,11 +10,14 @@ from dataclasses import dataclass
 import numpy as np
 
 from predict.schema import (
+    SCORELINE_CAP,
     Market,
     MatchResultMarket,
     OverUnderProbabilities,
+    Prediction,
     ProjectedGoals,
     ResultProbabilities,
+    Scorelines,
     SidePair,
     TotalGoalsMarket,
 )
@@ -82,6 +85,37 @@ def price(strengths: Strengths, nudge: Nudge, in_play: InPlay | None) -> tuple[l
             TotalGoalsMarket(market="total_goals", line=line, probabilities=ou, pick=_pick(ou, ("over", "under")))
         )
     return markets, projected
+
+
+def scorelines(final: SidePair, rho: float, in_play: InPlay | None) -> Scorelines:
+    """Scoreline Probabilities of the final score from the final Projected Goals; capped at 0..5 per side plus a
+    "6+" bucket. In play, like `price`: the remaining-goals grid shifted by the current score."""
+    lam, mu = final.home, final.away
+    scored_home = scored_away = 0
+    if in_play is not None:
+        left = max(0, FULL_TIME - in_play.minute) / FULL_TIME
+        lam, mu = lam * left, mu * left
+        scored_home, scored_away = in_play.home_goals, in_play.away_goals
+    grid = score_grid(lam, mu, rho)
+    n, top = grid.shape[0], SCORELINE_CAP + 1
+    rows = np.minimum(np.arange(n) + scored_home, top)
+    cols = np.minimum(np.arange(n) + scored_away, top)
+    capped = np.zeros((top + 1, top + 1))
+    np.add.at(capped, (rows[:, None], cols[None, :]), grid)
+    return Scorelines(rho=rho, grid=[[_prob(p) for p in row] for row in capped])
+
+
+def with_scorelines(doc: Prediction, rho: float) -> Prediction:
+    """`doc` with `scorelines` filled in when missing (v1 documents); `rho` is the best ρ the reader has."""
+    if doc.scorelines is not None:
+        return doc
+    m = doc.match
+    in_play = (
+        InPlay(minute=m.minute or 0, home_goals=m.score.home, away_goals=m.score.away)
+        if m.status == "in_play" and m.score is not None
+        else None
+    )
+    return doc.model_copy(update={"scorelines": scorelines(doc.projected_goals.final, rho, in_play)})
 
 
 def score_grid(lam: float, mu: float, rho: float) -> np.ndarray:

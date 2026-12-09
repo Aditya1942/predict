@@ -88,6 +88,19 @@ def team_strengths(match: Match, as_of: datetime, *, http: CachedHttp, cache_dir
     raise ValueError(f"no stats for competition {match.competition!r}")
 
 
+def cached_rho(cache_dir: Path, competition: str) -> float | None:
+    """The Dixon-Coles ρ of the cached fit a `competition` (football-data.org code) Match uses, or None. Offline:
+    for readers that need ρ after the fact (Scoreline Probabilities of v1 documents)."""
+    folder = cache_dir / "fits"
+    if competition in LEAGUE_OF_COMPETITION:
+        fit = _read_league(folder / f"{LEAGUE_OF_COMPETITION[competition]}.json")
+    elif competition == "CL":
+        fit = _read_uefa(folder / "uefa.json")[1]
+    else:
+        return None
+    return None if fit is None else fit.rho
+
+
 # --- league Match ---
 
 

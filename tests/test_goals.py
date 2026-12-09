@@ -132,3 +132,41 @@ def test_projected_goals_pre_and_post_nudge():
 def test_probabilities_stay_in_unit_interval():
     grid = score_grid(8.0, 0.01, -0.2)
     assert np.all((grid >= 0) & (grid <= 1))
+
+
+def _sum(grid) -> float:
+    return sum(map(sum, grid))
+
+
+@pytest.mark.parametrize("rates", [(1.4, 1.1), (0.3, 0.2), (3.5, 2.8)])
+def test_scorelines_are_a_capped_distribution(rates):
+    from predict.goals import scorelines
+    from predict.schema import SidePair
+
+    s = scorelines(SidePair(home=rates[0], away=rates[1]), -0.08, None)
+    assert len(s.grid) == 7 and all(len(row) == 7 for row in s.grid)
+    assert _sum(s.grid) == pytest.approx(1.0)
+    full = score_grid(*rates, -0.08)
+    assert s.grid[1][0] == pytest.approx(full[1, 0])
+    assert s.grid[6][0] == pytest.approx(full[6:, 0].sum())
+
+
+def test_scorelines_match_the_markets():
+    from predict.goals import scorelines
+
+    strengths = _strengths()
+    markets, projected = price(strengths, NO_NUDGE, None)
+    grid = np.array(scorelines(projected.final, strengths.rho, None).grid)
+    i, j = np.indices(grid.shape)
+    assert grid[i > j].sum() == pytest.approx(markets[0].probabilities.home, abs=1e-5)  # 6+ v 6+ is lumped
+    assert grid[i + j < 3].sum() == pytest.approx(markets[2].probabilities.under)
+
+
+def test_scorelines_in_play_count_the_current_score():
+    from predict.goals import scorelines
+    from predict.schema import SidePair
+
+    s = scorelines(SidePair(home=1.5, away=1.0), 0.0, InPlay(minute=90, home_goals=2, away_goals=1))
+    assert s.grid[2][1] == pytest.approx(1.0)
+    s = scorelines(SidePair(home=1.5, away=1.0), 0.0, InPlay(minute=60, home_goals=7, away_goals=0))
+    assert sum(s.grid[6]) == pytest.approx(1.0)

@@ -76,6 +76,14 @@ _Avoid_: Tip, call, favourite
 The permanent record of every Prediction made, kept for looking back; it is never scored against what happened.
 _Avoid_: Prediction Log, track record, cache
 
+**Team History**:
+The part of the Prediction History whose Matches involve one team, home or away.
+_Avoid_: Team log, team record
+
+**Scoreline Probabilities**:
+The probability of each exact final score of a Match (e.g. 1–0, 2–2), from the same goals model that sets the Market probabilities.
+_Avoid_: Correct score, score matrix
+
 **Second Opinion**:
 API-Football's own prediction for a Match, shown next to the Prediction and never mixed into its probabilities.
 _Avoid_: External prediction, consensus

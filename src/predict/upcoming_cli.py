@@ -15,7 +15,7 @@ from predict._team_news_research import obscura_command
 from predict.errors import Stop
 from predict.http import CachedHttp
 from predict.names import Aliases
-from predict.upcoming import FEEDS, SOURCE, UpcomingStore, obscura_fetch, sync
+from predict.upcoming import FEEDS, SOURCE, SyncReport, UpcomingStore, obscura_fetch, sync
 
 DEFAULT_SINCE = date(2026, 12, 10)
 
@@ -34,7 +34,7 @@ def upcoming(argv: list[str]) -> int:
     args = _parser().parse_args(argv)
     err = Console(stderr=True)
     now = datetime.now(UTC)
-    since = datetime.combine(args.since or max(now.date(), DEFAULT_SINCE), time(), UTC)
+    since = datetime.combine(args.since, time(), UTC) if args.since else default_since(now)
     try:
         from predict.config import Settings
 
@@ -62,7 +62,21 @@ def upcoming(argv: list[str]) -> int:
     return 0
 
 
+def default_since(now: datetime) -> datetime:
+    return datetime.combine(max(now.date(), DEFAULT_SINCE), time(), UTC)
+
+
 def _sync(store: UpcomingStore, settings, since: datetime, now: datetime, codes: list[str], err: Console) -> int:
+    for r in run_sync(store, settings, since, now, codes):
+        line = f"{r.competition}: {r.stored} upcoming ({r.provisional} with provisional kickoff)"
+        if r.unmapped:
+            line += f"; unmapped names (add to [fixturedownload] in aliases.toml): {', '.join(r.unmapped)}"
+        err.print(line, markup=False, highlight=False)
+    return 0
+
+
+def run_sync(store: UpcomingStore, settings, since: datetime, now: datetime, codes: list[str]) -> list[SyncReport]:
+    """The real upcoming sync (Obscura + football-data.org team lists); shared by the CLI and the web app."""
     obscura = obscura_command(settings.obscura_path)
     if obscura is None:
         raise Stop("obscura not found (put it on PATH or set OBSCURA_PATH)")
@@ -70,7 +84,7 @@ def _sync(store: UpcomingStore, settings, since: datetime, now: datetime, codes:
     http = CachedHttp(client, db_path=settings.cache_dir / "http.db", now=lambda: now)
     aliases = Aliases.load()
     teams = partial(find.competition_teams, http=http, token=settings.football_data_org_token)
-    reports = sync(
+    return sync(
         store,
         fetch=obscura_fetch(obscura),
         canonical=lambda code: [t.name for t in teams(code)],
@@ -79,12 +93,6 @@ def _sync(store: UpcomingStore, settings, since: datetime, now: datetime, codes:
         now=now,
         competitions=codes,
     )
-    for r in reports:
-        line = f"{r.competition}: {r.stored} upcoming ({r.provisional} with provisional kickoff)"
-        if r.unmapped:
-            line += f"; unmapped names (add to [fixturedownload] in aliases.toml): {', '.join(r.unmapped)}"
-        err.print(line, markup=False, highlight=False)
-    return 0
 
 
 def _jsonable(m) -> dict:

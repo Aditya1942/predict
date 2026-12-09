@@ -12,13 +12,18 @@ dependencies = [
     "numpy",
     "claude-agent-sdk",
     "scipy",
+    "fastapi>=0.166.0",
+    "uvicorn>=0.54.0",
 ]
 
 [project.scripts]
 predict = "predict.cli:main"
 
 [dependency-groups]
-dev = ["pytest", "ruff"]
+dev = [
+    "pytest",
+    "ruff",
+]
 
 [build-system]
 requires = ["hatchling"]

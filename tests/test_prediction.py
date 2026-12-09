@@ -200,3 +200,22 @@ def test_match_and_module_warnings_are_collected_in_order():
     )
     doc = run_prediction(Recorder(find=fallback, news=news).steps(), "Arsenal", NOW)
     assert [w.source for w in doc.warnings] == ["find", "stats", "team_news"]
+
+
+def test_on_step_reports_each_step_in_order_and_doc_has_scorelines():
+    seen: list[str] = []
+    doc = run_prediction(Recorder().steps(), "Arsenal v Chelsea", NOW, on_step=seen.append)
+    assert seen == ["find", "team_strength", "team_news", "second_opinion", "conclusion", "saved"]
+    assert doc.schema_version == 2
+    assert doc.scorelines is not None and doc.scorelines.rho == STRENGTHS.rho
+    assert sum(map(sum, doc.scorelines.grid)) == pytest.approx(1.0)
+
+
+def test_on_step_still_reports_skipped_team_news_and_stops_at_a_stop():
+    seen: list[str] = []
+    run_prediction(Recorder().steps(), "Arsenal v Chelsea", NOW, no_news=True, on_step=seen.append)
+    assert "team_news" in seen
+    seen.clear()
+    with pytest.raises(Stop):
+        run_prediction(Recorder(stats=Stop("down")).steps(), "x", NOW, on_step=seen.append)
+    assert seen == ["find"]

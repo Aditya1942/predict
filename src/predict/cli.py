@@ -4,6 +4,7 @@ predict "<match>" [--date YYYY-MM-DD] [--fresh] [--no-news] [--json]
 predict history [--team <name>] [--limit N]
 predict history <id> [--json]
 predict upcoming sync [--since YYYY-MM-DD] [--competition CODE ...]
+predict serve [--port 8765]
 predict upcoming [list] [--since YYYY-MM-DD] [--days N] [--competition CODE] [--json]
 """
 
@@ -12,7 +13,6 @@ import sys
 from contextlib import nullcontext
 from datetime import UTC, date, datetime
 
-from pydantic import ValidationError
 from rich.console import Console
 from rich.prompt import IntPrompt
 
@@ -26,6 +26,8 @@ def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     if args[:1] == ["history"]:
         return _history(_history_parser().parse_args(args[1:]))
+    if args[:1] == ["serve"]:
+        return _serve(_serve_parser().parse_args(args[1:]))
     if args[:1] == ["upcoming"]:
         from predict.upcoming_cli import upcoming
 
@@ -50,6 +52,21 @@ def _history_parser() -> argparse.ArgumentParser:
     p.add_argument("--limit", type=int, default=20)
     p.add_argument("--json", action="store_true")
     return p
+
+
+def _serve_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="predict serve", description="The local web app (127.0.0.1 only).")
+    p.add_argument("--port", type=int, default=8765)
+    return p
+
+
+def _serve(args: argparse.Namespace) -> int:
+    import uvicorn
+
+    from predict.web import create_app, real_services
+
+    uvicorn.run(create_app(real_services()), host="127.0.0.1", port=args.port)
+    return 0
 
 
 def _predict(args: argparse.Namespace) -> int:
@@ -96,14 +113,9 @@ def _history(args: argparse.Namespace) -> int:
 
 
 def _build(*, fresh: bool) -> App:
-    from predict.config import Settings
+    from predict.config import load_settings
 
-    try:
-        settings = Settings()
-    except ValidationError as exc:
-        missing = ", ".join(str(e["loc"][0]).upper() for e in exc.errors())
-        raise Stop(f"missing config: {missing} (set it in ~/.predict/.env)") from exc
-    return build(settings, datetime.now(UTC), fresh=fresh)
+    return build(load_settings(), datetime.now(UTC), fresh=fresh)
 
 
 def _ask(text: str, candidates: list[Team]) -> Team:

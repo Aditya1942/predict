@@ -35,6 +35,9 @@ from predict.schema import (
 
 HTTP_TIMEOUT = 30.0
 
+# `on_step` names, each sent once its step has finished (team_news also when skipped)
+STEP_NAMES = ("find", "team_strength", "team_news", "second_opinion", "conclusion", "saved")
+
 
 @dataclass(frozen=True)
 class Steps:
@@ -55,15 +58,23 @@ def run_prediction(
     *,
     no_news: bool = False,
     choose: find.Chooser | None = None,
+    on_step: Callable[[str], None] | None = None,
 ) -> Prediction:
+    """`on_step(name)` is told as each step finishes (`STEP_NAMES`); it is never told of a step that stopped."""
+    step = on_step or (lambda name: None)
     match = steps.find_match(text, now, date, choose)
+    step("find")
     strengths = steps.team_strengths(match, now)
+    step("team_strength")
     news = _skipped_news() if no_news else steps.team_news(match, now)
-    markets, projected = goals.price(strengths, news.nudge, _in_play(match))
+    step("team_news")
+    in_play = _in_play(match)
+    markets, projected = goals.price(strengths, news.nudge, in_play)
     opinion = steps.second_opinion(match, now)
+    step("second_opinion")
 
     doc = Prediction(
-        schema_version=1,
+        schema_version=2,
         id=None,
         made_at=now,
         match=_match(match, opinion.api_football_id),
@@ -82,12 +93,16 @@ def run_prediction(
             window_seasons=stats.WINDOW_SEASONS,
             data_as_of=strengths.data_as_of,
         ),
+        scorelines=goals.scorelines(projected.final, strengths.rho, in_play),
     )
     try:
         doc = doc.model_copy(update={"conclusion": steps.conclusion(doc)})
     except ClaudeFailed as exc:
         doc = doc.model_copy(update={"warnings": [*doc.warnings, Warning(source="conclusion", message=str(exc))]})
-    return steps.save(doc)
+    step("conclusion")
+    saved = steps.save(doc)
+    step("saved")
+    return saved
 
 
 def _skipped_news() -> team_news.TeamNewsResult:

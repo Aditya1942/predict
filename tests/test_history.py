@@ -99,3 +99,34 @@ def test_persists_across_instances(tmp_path):
     path = tmp_path / "h.db"
     saved = History(path).save(make())
     assert History(path).get(saved.id) == saved
+
+
+def test_list_filters_by_competition_pages_and_counts(history):
+    for i in range(5):
+        history.save(make(made_at=f"2026-12-0{i + 1}T10:00:00Z"))
+    history.save(make(home="Chelsea FC", away="Arsenal FC", competition="premier_league"))
+    assert history.count() == 6
+    assert history.count(competition="premier_league") == 1
+    assert history.count(team="Arsenal FC") == 6 and history.count(team="Real Madrid CF") == 5
+    page = history.list(limit=2, offset=1, competition="champions_league")
+    assert [d.made_at.day for d in page] == [4, 3]
+    assert len(history.list(team="Chelsea FC", limit=None)) == 1
+    assert len(history.list(limit=None)) == 6
+
+
+def test_list_orders_by_kickoff(history):
+    late = history.save(make(kickoff="2026-12-20T20:00:00Z", made_at="2026-12-01T10:00:00Z"))
+    early = history.save(make(kickoff="2026-12-10T20:00:00Z", made_at="2026-12-02T10:00:00Z"))
+    assert [d.id for d in history.list(order="kickoff")] == [late.id, early.id]
+    assert [d.id for d in history.list()] == [early.id, late.id]
+
+
+def test_match_runs_keys_by_teams_and_kickoff_day(history):
+    from datetime import date
+
+    a1 = history.save(make(kickoff="2026-12-10T20:00:00Z", made_at="2026-12-09T10:00:00Z"))
+    a2 = history.save(make(kickoff="2026-12-10T20:00:00Z", made_at="2026-12-09T12:00:00Z"))
+    history.save(make(kickoff="2026-12-30T20:00:00Z"))
+    runs = history.match_runs(date(2026, 12, 10), date(2026, 12, 11))
+    assert runs == {("Arsenal FC", "Real Madrid CF", date(2026, 12, 10)): (a2.id, 2)}
+    assert a1.id < a2.id
