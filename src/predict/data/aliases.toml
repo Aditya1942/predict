@@ -1,0 +1,15 @@
+# Team names -> canonical football-data.org full team name (e.g. "Arsenal FC"). Checked in, never auto-written.
+# Keys match case-, accent- and punctuation-insensitively (`names.normalize`).
+#
+# [user]: what people type -> list of canonical names. One entry resolves; several make the alias ambiguous.
+# [football_data_couk], [uefa], [api_football]: that source's own name -> one canonical name.
+#   Only for names fuzzy matching gets wrong. A model-source name that cannot be mapped stops the run;
+#   the fix is an override here.
+
+[user]
+
+[football_data_couk]
+
+[uefa]
+
+[api_football]
