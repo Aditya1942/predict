@@ -26,7 +26,44 @@ real = ["Real Madrid CF", "Real Betis Balompié", "Real Sociedad de Fútbol"]
 milan = ["AC Milan", "FC Internazionale Milano"]
 
 [football_data_couk]
+# Premier League
+"Man City" = "Manchester City FC"
+"Man United" = "Manchester United FC"
+"Newcastle" = "Newcastle United FC"
+"Nott'm Forest" = "Nottingham Forest FC"
+"Coventry" = "Coventry City FC"
+"Wolves" = "Wolverhampton Wanderers FC"
+# La Liga
+"Ath Bilbao" = "Athletic Club"
+"Ath Madrid" = "Club Atlético de Madrid"
+"Betis" = "Real Betis Balompié"
+"Sociedad" = "Real Sociedad de Fútbol"
+"Vallecano" = "Rayo Vallecano de Madrid"
+"Santander" = "Real Racing Club de Santander"
+# Bundesliga
+"Bayern Munich" = "FC Bayern München"
+"Leverkusen" = "Bayer 04 Leverkusen"
+"M'gladbach" = "Borussia Mönchengladbach"
+"Ein Frankfurt" = "Eintracht Frankfurt"
+# Serie A
+"Inter" = "FC Internazionale Milano"
+# Ligue 1
+"Paris SG" = "Paris Saint-Germain FC"
+"Rennes" = "Stade Rennais FC 1901"
+# other leagues (League Strength: their clubs' UEFA names)
+"Sp Lisbon" = "Sporting Clube de Portugal"
+"Guimaraes" = "Vitória SC"
+"AEK" = "PAE AEK"
+"St. Gilloise" = "Royale Union Saint-Gilloise"
+"St Truiden" = "Sint-Truidense VV"
+"Buyuksehyr" = "İstanbul Başakşehir FK"
+"Austria Vienna" = "FK Austria Wien"
 
 [uefa]
+"Paris" = "Paris Saint-Germain FC"
+"AEK Athens" = "PAE AEK"
+"Sabah" = "Sabah FK"
+"Union SG" = "Royale Union Saint-Gilloise"
+"Sint-Truidense" = "Sint-Truidense VV"
 
 [api_football]
