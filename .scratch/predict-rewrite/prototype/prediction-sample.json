@@ -1,0 +1,181 @@
+{
+  "schema_version": 1,
+  "id": 42,
+  "made_at": "2026-12-09T14:12:00Z",
+  "match": {
+    "competition": "champions_league",
+    "competition_name": "Champions League",
+    "home": "Arsenal",
+    "away": "Real Madrid",
+    "kickoff": "2026-12-10T20:00:00Z",
+    "source_ids": {
+      "api_football": 1635610
+    }
+  },
+  "markets": [
+    {
+      "market": "match_result",
+      "probabilities": {
+        "home": 0.47,
+        "draw": 0.26,
+        "away": 0.27
+      },
+      "pick": "home"
+    },
+    {
+      "market": "total_goals",
+      "line": 1.5,
+      "probabilities": {
+        "over": 0.76,
+        "under": 0.24
+      },
+      "pick": "over"
+    },
+    {
+      "market": "total_goals",
+      "line": 2.5,
+      "probabilities": {
+        "over": 0.52,
+        "under": 0.48
+      },
+      "pick": "over"
+    }
+  ],
+  "projected_goals": {
+    "stats": {
+      "home": 1.52,
+      "away": 1.21
+    },
+    "final": {
+      "home": 1.44,
+      "away": 1.18
+    },
+    "team_news_multiplier": {
+      "home": 0.95,
+      "away": 0.975
+    }
+  },
+  "second_opinion": {
+    "source": "api_football",
+    "status": "ok",
+    "markets": [
+      {
+        "market": "match_result",
+        "probabilities": {
+          "home": 0.45,
+          "draw": 0.45,
+          "away": 0.1
+        }
+      },
+      {
+        "market": "total_goals",
+        "line": 1.5,
+        "probabilities": null,
+        "pick": "over"
+      },
+      {
+        "market": "total_goals",
+        "line": 2.5,
+        "probabilities": null,
+        "pick": null
+      }
+    ],
+    "advice": "Combo Double chance : Arsenal or draw and +1.5 goals",
+    "raw": {
+      "winner": {
+        "id": 42,
+        "name": "Arsenal",
+        "comment": "Win or draw"
+      },
+      "win_or_draw": true,
+      "under_over": "+1.5",
+      "goals": {
+        "home": "-3.5",
+        "away": "-3.5"
+      },
+      "advice": "Combo Double chance : Arsenal or draw and +1.5 goals",
+      "percent": {
+        "home": "45%",
+        "draw": "45%",
+        "away": "10%"
+      }
+    }
+  },
+  "team_news": {
+    "lineups": {
+      "status": "not_out",
+      "expected_at": "2026-12-10T19:00:00Z"
+    },
+    "factors": [
+      {
+        "team": "home",
+        "text": "Saka out (hamstring)",
+        "affects": "attack",
+        "direction": "down",
+        "level": "high",
+        "sources": [
+          "https://www.bbc.co.uk/sport/football/..."
+        ]
+      },
+      {
+        "team": "home",
+        "text": "Gabriel doubtful",
+        "affects": "defence",
+        "direction": "down",
+        "level": "low",
+        "sources": [
+          "https://www.arsenal.com/news/..."
+        ]
+      },
+      {
+        "team": "away",
+        "text": "Mbappé fit, trained Tuesday",
+        "affects": null,
+        "direction": "none",
+        "level": null,
+        "sources": [
+          "https://www.marca.com/..."
+        ]
+      },
+      {
+        "team": "away",
+        "text": "Courtois rested at the weekend",
+        "affects": "defence",
+        "direction": "up",
+        "level": "low",
+        "sources": [
+          "https://as.com/..."
+        ]
+      }
+    ]
+  },
+  "key_stats": {
+    "home": {
+      "attack": 1.38,
+      "defence": 0.74,
+      "xg_for_last6": 1.9,
+      "xg_against_last6": 0.8,
+      "league_strength": 0.04
+    },
+    "away": {
+      "attack": 1.41,
+      "defence": 0.81,
+      "xg_for_last6": 2.0,
+      "xg_against_last6": 1.1,
+      "league_strength": 0.03
+    }
+  },
+  "conclusion": "Arsenal are slight favourites at home, but Saka's absence trims their attack and the stats already rated this close. Expect a tight game: Over 1.5 is the firmer call, 2.5 is close to a coin flip. The Second Opinion leans harder to Arsenal avoiding defeat and sees few goals in Madrid's favour.",
+  "warnings": [
+    {
+      "source": "second_opinion",
+      "message": "Total Goals 2.5 not given by API-Football"
+    }
+  ],
+  "versions": {
+    "app": "2.0.0",
+    "claude_model": "sonnet",
+    "kev_model": "kev-4b",
+    "data_as_of": "2026-12-08"
+  }
+}
