@@ -44,6 +44,24 @@ uv run predict history 1 [--json]                 # redraw one stored Prediction
 - Caches live in `~/.predict/cache/`; delete it for a full reset. History is `~/.predict/history.db`.
 - If a team name is ambiguous the terminal asks; under `--json` it stops with the candidates.
 
+## Web app
+
+A local web client: Matches by day with a Predict button, Prediction History, Team History and a Prediction View.
+Needs the Setup above (keys, Claude login, Kev running).
+
+1. Install the client once: `cd web && npm install`
+2. Load Matches once (and again whenever you want fresh fixtures): `uv run predict upcoming sync`.
+   The **Sync** button in the app does the same.
+3. Run it, either way:
+   - **One server**: `cd web && npm run build`, then `uv run predict serve` and open http://127.0.0.1:8765
+   - **Dev with hot reload**: `uv run predict serve` in one terminal, `cd web && npm run dev` in another, and open
+     http://localhost:5173 (it forwards `/api` to port 8765)
+4. `uv run predict serve --port 9000` changes the port. It only listens on 127.0.0.1.
+
+- A Predict click takes about 1 minute; the row shows each step live, then opens the Prediction.
+- Predictions made in the app and from the terminal share the same Prediction History (`~/.predict/history.db`).
+- [Web app spec](docs/specs/2026-12-09-web-app.md)
+
 ## Development
 
 ```sh
