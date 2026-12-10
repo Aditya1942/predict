@@ -1,7 +1,7 @@
 """Opt-in smoke test: one real Prediction against the real services. Run with `uv run pytest -m live`.
 
-Needs ~/.predict/.env (FOOTBALL_DATA_ORG_TOKEN; API_FOOTBALL_KEY optional), the Claude login, and Kev running
-(scripts/kev-serve.sh). Nothing is saved to the Prediction History.
+Needs ~/.predict/.env (FOOTBALL_DATA_ORG_TOKEN; API_FOOTBALL_KEY optional), the Claude login, and optionally Kev
+(scripts/kev-serve.sh; Claude scores Team News without it). Nothing is saved to the Prediction History.
 """
 
 import dataclasses

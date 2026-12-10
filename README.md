@@ -5,7 +5,8 @@ Premier League, La Liga, Bundesliga, Serie A, Ligue 1 or Champions League, and g
 Total Goals 1.5 and Total Goals 2.5, each with a % and a Pick.
 
 - A time-decayed Dixon-Coles goals model sets every % (plus League Strength for Champions League Matches).
-- Team News is researched by Claude and scored by local Kev into a small, capped nudge to Projected Goals.
+- Team News is researched by Claude and scored by local Kev (or Claude, when Kev isn't running) into a small,
+  capped nudge to Projected Goals.
 - API-Football's prediction is shown beside ours as a Second Opinion, never blended in.
 - Claude writes a short Conclusion. Every Prediction is saved to the Prediction History.
 
@@ -20,11 +21,12 @@ Total Goals 1.5 and Total Goals 2.5, each with a % and a Pick.
    API_FOOTBALL_KEY=...          # optional, free at api-football.com; no key, no Second Opinion
    # PREDICT_CLAUDE_MODEL=sonnet
    # KEV_URL=http://127.0.0.1:8009
+   # PREDICT_SCORER_MODEL=haiku   # Claude model that scores Team News when Kev isn't running
    # OBSCURA_PATH=                # only if `obscura` is not on PATH
    ```
 
-4. Start Kev in its own terminal before predicting: `scripts/kev-serve.sh`. Not running, the Prediction still
-   runs, with no Team News nudge and a warning.
+4. Optional: start Kev in its own terminal before predicting: `scripts/kev-serve.sh`. Not running, Claude scores
+   Team News instead (with a note); if Claude fails too, the Prediction runs with no Team News nudge.
 
 ## Usage
 
@@ -32,7 +34,7 @@ Total Goals 1.5 and Total Goals 2.5, each with a % and a Pick.
 uv run predict "Arsenal"                          # Arsenal's next Match
 uv run predict "Arsenal v Real Madrid"            # next Match between them (also vs, -, –, —)
 uv run predict "Inter" --date 2026-12-14          # the Match on that date (within 14 days)
-uv run predict "Arsenal" --no-news                # skip Team News (Claude + Kev); stats only
+uv run predict "Arsenal" --no-news                # skip Team News (research + scoring); stats only
 uv run predict "Arsenal" --fresh                  # re-fetch fixtures, Team News and Second Opinion
 uv run predict "Arsenal" --json                   # raw Prediction document instead of the view
 uv run predict history [--team arsenal] [--limit 20]   # past Predictions, newest first
@@ -47,7 +49,7 @@ uv run predict history 1 [--json]                 # redraw one stored Prediction
 ## Web app
 
 A local web client: Matches by day with a Predict button, Prediction History, Team History and a Prediction View.
-Needs the Setup above (keys, Claude login, Kev running).
+Needs the Setup above (keys, Claude login; Kev optional).
 
 1. Install the client once: `cd web && npm install`
 2. Load Matches once (and again whenever you want fresh fixtures): `uv run predict upcoming sync`.
@@ -66,7 +68,7 @@ Needs the Setup above (keys, Claude login, Kev running).
 
 ```sh
 uv run pytest           # never touches the network
-uv run pytest -m live   # one real Prediction end to end (needs keys, Claude login, Kev); saves nothing
+uv run pytest -m live   # one real Prediction end to end (needs keys, Claude login; Kev optional); saves nothing
 uv run ruff check
 ```
 

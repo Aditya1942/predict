@@ -6,20 +6,21 @@ Every field is always written; "absent" values are `null`, never missing keys.
 
 Versions: v1 documents (stored before Scoreline Probabilities existed) still parse, with `scorelines` = null;
 readers fill it in on read (`goals.with_scorelines`). New documents are v2 and always carry `scorelines`.
+Documents stored before the News Scorer rename (`kev`, `kev_model`) still parse into `scores`, `scorer_model`.
 """
 
 from datetime import date
 from typing import Annotated, Any, Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, AwareDatetime, BaseModel, ConfigDict, Field
 
 Side = Literal["home", "away"]
 Probability = Annotated[float, Field(ge=0.0, le=1.0)]
-KevLevel = Literal["no", "small", "clear", "major"]
+ScoreLevel = Literal["no", "small", "clear", "major"]
 
 
 class _Model(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    model_config = ConfigDict(extra="forbid", frozen=True, validate_by_name=True, validate_by_alias=True)
 
 
 # --- match ---
@@ -134,13 +135,13 @@ class LevelProbabilities(_Model):
     major: Probability
 
 
-class KevScores(_Model):
+class NewsScores(_Model):
     attack: LevelProbabilities  # "chances created"
     defence: LevelProbabilities  # "chances conceded"
 
 
 class Factor(_Model):
-    """One News Factor from the dossier, plus what Kev made of it."""
+    """One News Factor from the dossier, plus what the News Scorer made of it."""
 
     team: Side
     kind: Literal["absence", "doubtful", "return", "rotation", "hot_streak", "cold_streak"]
@@ -149,12 +150,12 @@ class Factor(_Model):
     misses_match: Literal["yes", "likely", "no", "n/a"]
     matches_missed_of_last_6: int | None
     sources: list[str]
-    kev: KevScores | None  # None when Kev skipped or did not score this factor
+    scores: NewsScores | None = Field(validation_alias=AliasChoices("scores", "kev"))  # None: not scored
     p_start: Probability | None
     # display fields
     affects: Literal["attack", "defence"] | None
     direction: Literal["up", "down", "none"]
-    level: KevLevel | None  # most likely Kev level
+    level: ScoreLevel | None  # the scorer's most likely level
 
 
 class TeamNews(_Model):
@@ -186,7 +187,7 @@ class Warning(_Model):  # spec name; shadows the builtin only inside this module
 class Versions(_Model):
     app: str
     claude_model: str | None
-    kev_model: str | None
+    scorer_model: str | None = Field(validation_alias=AliasChoices("scorer_model", "kev_model"))
     xi: float
     window_seasons: int
     data_as_of: dict[str, date]  # per league code, and "uefa"

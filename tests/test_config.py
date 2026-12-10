@@ -3,7 +3,14 @@ from pydantic import ValidationError
 
 from predict.config import ENV_FILES, Settings
 
-ENV_NAMES = ("FOOTBALL_DATA_ORG_TOKEN", "API_FOOTBALL_KEY", "PREDICT_CLAUDE_MODEL", "KEV_URL", "OBSCURA_PATH")
+ENV_NAMES = (
+    "FOOTBALL_DATA_ORG_TOKEN",
+    "API_FOOTBALL_KEY",
+    "PREDICT_CLAUDE_MODEL",
+    "KEV_URL",
+    "PREDICT_SCORER_MODEL",
+    "OBSCURA_PATH",
+)
 
 
 @pytest.fixture(autouse=True)
@@ -20,6 +27,7 @@ def test_defaults(monkeypatch):
     assert s.api_football_key == ""
     assert s.claude_model == "sonnet"
     assert s.kev_url == "http://127.0.0.1:8009"
+    assert s.scorer_model == "haiku"
     assert s.obscura_path == ""
 
 
@@ -33,12 +41,14 @@ def test_env_names(monkeypatch):
     monkeypatch.setenv("API_FOOTBALL_KEY", "af")
     monkeypatch.setenv("PREDICT_CLAUDE_MODEL", "opus")
     monkeypatch.setenv("KEV_URL", "http://kev:1")
+    monkeypatch.setenv("PREDICT_SCORER_MODEL", "sonnet")
     monkeypatch.setenv("OBSCURA_PATH", "/opt/obscura")
     s = Settings(_env_file=None)
-    assert (s.api_football_key, s.claude_model, s.kev_url, s.obscura_path) == (
+    assert (s.api_football_key, s.claude_model, s.kev_url, s.scorer_model, s.obscura_path) == (
         "af",
         "opus",
         "http://kev:1",
+        "sonnet",
         "/opt/obscura",
     )
 

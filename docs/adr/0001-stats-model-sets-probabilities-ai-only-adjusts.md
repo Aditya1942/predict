@@ -4,6 +4,8 @@ Every Market's probability comes from one goals model: Projected Goals for each 
 
 Amended 2026-12-09 for the v2 rewrite ([spec](../specs/2026-12-09-predict-rewrite.md)): Markets cut to three (BTTS, Team Goals dropped); season xG + form + ClubElo replaced by the Dixon-Coles fit + League Strength; Prediction Log scoring dropped (Prediction History is never scored); Second Opinion added. The rule itself is unchanged.
 
+Amended 2026-12-10: Kev is the preferred News Scorer, not a required one. When Kev can't answer (not running, an error, an answer that can't be read), Claude scores the same questions, giving a probability for each level and for each start question. Those are Claude's stated probabilities, not calibrated likelihoods, which is the weakness this ADR rejects for Market probabilities. We accept it here because they only move the Nudge, which is capped at 0.75–1.25 on Projected Goals; the Market probabilities still come from the one score grid. Scores are cached per scorer, so Kev rescores once it is back. Removing Kev outright was rejected: it would give up calibrated level probabilities for every Prediction, not just the ones made while Kev is down.
+
 ## Considered Options
 
 - **AI only** (web search + "give me the %"): fastest to build, numbers unreliable and inconsistent across Markets.

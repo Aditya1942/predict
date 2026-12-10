@@ -58,6 +58,10 @@ _Avoid_: Reason, news item
 The written summary of one team's Team News for one Match, with sources, that the AI scores.
 _Avoid_: Report, research, context
 
+**News Scorer**:
+The AI that rates how much each News Factor changes a team's attack and defence for one Match, as a probability for each level from no change to major change. Kev is the preferred News Scorer; Claude scores when Kev can't be reached.
+_Avoid_: Kev (that is one News Scorer), rater
+
 ## Predictions
 
 **Prediction**:

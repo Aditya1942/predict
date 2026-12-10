@@ -7,7 +7,7 @@
 export type Side = 'home' | 'away'
 export type ResultPick = 'home' | 'draw' | 'away'
 export type OverUnderPick = 'over' | 'under'
-export type KevLevel = 'no' | 'small' | 'clear' | 'major'
+export type ScoreLevel = 'no' | 'small' | 'clear' | 'major'
 
 // --- Prediction document (schema.py) ---
 
@@ -104,7 +104,7 @@ export interface LevelProbabilities {
   major: number
 }
 
-export interface KevScores {
+export interface NewsScores {
   attack: LevelProbabilities
   defence: LevelProbabilities
 }
@@ -119,11 +119,11 @@ export interface Factor {
   misses_match: 'yes' | 'likely' | 'no' | 'n/a'
   matches_missed_of_last_6: number | null
   sources: string[]
-  kev: KevScores | null
+  scores: NewsScores | null
   p_start: number | null
   affects: 'attack' | 'defence' | null
   direction: 'up' | 'down' | 'none'
-  level: KevLevel | null
+  level: ScoreLevel | null
 }
 
 export interface TeamNews {
@@ -152,7 +152,7 @@ export interface PredictionWarning {
 export interface Versions {
   app: string
   claude_model: string | null
-  kev_model: string | null
+  scorer_model: string | null
   xi: number
   window_seasons: number
   data_as_of: Record<string, string>

@@ -48,7 +48,7 @@ FACTOR = Factor(
     misses_match="yes",
     matches_missed_of_last_6=1,
     sources=["https://bbc.co.uk/x"],
-    kev=None,
+    scores=None,
     p_start=None,
     affects="attack",
     direction="down",
@@ -57,7 +57,7 @@ FACTOR = Factor(
 NEWS = TeamNewsResult(
     news=TeamNews(lineups=Lineups(status="not_out", expected_at=None), factors=[FACTOR]),
     nudge=Nudge(home=0.9, away=1.0),
-    kev_model="kev-4b",
+    scorer_model="kev-4b",
 )
 OPINION = SecondOpinionResult(
     opinion=SecondOpinion(
@@ -145,7 +145,7 @@ def test_full_run_builds_saves_and_returns_the_document():
     assert doc.conclusion == "Arsenal edge it."
     assert r.conclusion_doc.conclusion is None and r.conclusion_doc.markets == doc.markets
     assert Warning(source="stats", message="stale fit") in doc.warnings
-    assert doc.versions.claude_model == "sonnet" and doc.versions.kev_model == "kev-4b"
+    assert doc.versions.claude_model == "sonnet" and doc.versions.scorer_model == "kev-4b"
     assert doc.versions.data_as_of == {"PL": date(2026, 12, 8)}
     Prediction.model_validate_json(doc.model_dump_json())
 
@@ -172,7 +172,7 @@ def test_no_news_skips_team_news_with_a_warning():
     assert "news" not in r.calls
     assert doc.team_news.factors == []
     assert doc.projected_goals.team_news_multiplier.home == 1.0
-    assert doc.versions.kev_model is None
+    assert doc.versions.scorer_model is None
     assert any(w.source == "team_news" for w in doc.warnings)
     assert doc.conclusion is not None
 
@@ -196,7 +196,7 @@ def test_in_play_conditions_on_score():
 def test_match_and_module_warnings_are_collected_in_order():
     fallback = Match(**{**MATCH.__dict__, "warnings": (Warning(source="find", message="via web"),)})
     news = TeamNewsResult(
-        news=NEWS.news, nudge=Nudge(), kev_model=None, warnings=(Warning(source="team_news", message="Kev down"),)
+        news=NEWS.news, nudge=Nudge(), scorer_model=None, warnings=(Warning(source="team_news", message="Kev down"),)
     )
     doc = run_prediction(Recorder(find=fallback, news=news).steps(), "Arsenal", NOW)
     assert [w.source for w in doc.warnings] == ["find", "stats", "team_news"]

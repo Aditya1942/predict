@@ -9,10 +9,19 @@ from predict.schema import MatchResultMarket, Prediction, TotalGoalsMarket
 SAMPLE = Path(__file__).parent / "fixtures" / "prediction-v1.json"
 
 
+def renamed(doc: dict) -> dict:
+    """A document stored before the News Scorer rename, with today's names: `kev` -> `scores`, `kev_model` ->
+    `scorer_model`."""
+    for f in doc["team_news"]["factors"]:
+        f["scores"] = f.pop("kev")
+    doc["versions"]["scorer_model"] = doc["versions"].pop("kev_model")
+    return doc
+
+
 @pytest.fixture
 def sample() -> dict:
-    """The v1 sample as it dumps today: every field written, `scorelines` null (v1 documents have none)."""
-    return json.loads(SAMPLE.read_text()) | {"scorelines": None}
+    """The v1 sample as it dumps today: every field written, today's names, `scorelines` null (v1 has none)."""
+    return renamed(json.loads(SAMPLE.read_text())) | {"scorelines": None}
 
 
 def test_sample_round_trips_unchanged(sample):
@@ -23,6 +32,16 @@ def test_sample_round_trips_unchanged(sample):
 def test_v1_document_without_scorelines_key_parses():
     doc = Prediction.model_validate_json(SAMPLE.read_text())
     assert doc.schema_version == 1 and doc.scorelines is None
+
+
+def test_document_with_old_kev_names_parses_into_the_news_scorer_names():
+    old = json.loads(SAMPLE.read_text())
+    doc = Prediction.model_validate(old)
+    assert doc.versions.scorer_model == "kev-4b"
+    assert doc.team_news.factors[0].scores.attack.model_dump() == old["team_news"]["factors"][0]["kev"]["attack"]
+    dumped = json.loads(doc.model_dump_json())
+    assert "scorer_model" in dumped["versions"] and "kev_model" not in dumped["versions"]
+    assert "scores" in dumped["team_news"]["factors"][0] and "kev" not in dumped["team_news"]["factors"][0]
 
 
 def test_v2_document_carries_scorelines(sample):

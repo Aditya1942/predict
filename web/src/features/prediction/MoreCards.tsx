@@ -30,7 +30,7 @@ export function DetailsCard({ doc, index, className }: { doc: Prediction; index:
   const rows: [string, ReactNode][] = [
     ['App', v.app],
     ['Conclusion model', v.claude_model ?? '–'],
-    ['Kev model', v.kev_model ?? '–'],
+    ['News Scorer', v.scorer_model ?? '–'],
     ['Decay ξ', v.xi],
     ['Window', `${v.window_seasons} seasons`],
     ...(doc.scorelines ? ([['Dixon-Coles ρ', doc.scorelines.rho.toFixed(3)]] as [string, ReactNode][]) : []),

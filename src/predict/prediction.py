@@ -88,7 +88,7 @@ def run_prediction(
         versions=Versions(
             app=_app_version(),
             claude_model=steps.claude_model,
-            kev_model=news.kev_model,
+            scorer_model=news.scorer_model,
             xi=stats.XI,
             window_seasons=stats.WINDOW_SEASONS,
             data_as_of=strengths.data_as_of,
@@ -109,7 +109,7 @@ def _skipped_news() -> team_news.TeamNewsResult:
     return team_news.TeamNewsResult(
         news=TeamNews(lineups=Lineups(status="not_out", expected_at=None), factors=[]),
         nudge=goals.Nudge(),
-        kev_model=None,
+        scorer_model=None,
         warnings=(Warning(source="team_news", message="Team News skipped (--no-news); stats only"),),
     )
 
@@ -167,7 +167,7 @@ def build(settings: Settings, now: datetime, *, fresh: bool = False) -> App:
     client = httpx.Client(timeout=HTTP_TIMEOUT, follow_redirects=True)
     http = CachedHttp(client, db_path=settings.cache_dir / "http.db", now=lambda: now, fresh=fresh)
     claude = SdkClaude(settings.claude_model)
-    kev = team_news.HttpKev(settings.kev_url, client)
+    scorers = (team_news.HttpKev(settings.kev_url, client), team_news.ClaudeScorer(SdkClaude(settings.scorer_model)))
     aliases = Aliases.load()
     history = History(settings.home / "history.db")
     token = settings.football_data_org_token
@@ -181,7 +181,7 @@ def build(settings: Settings, now: datetime, *, fresh: bool = False) -> App:
         team_news=partial(
             team_news.team_news,
             claude=claude,
-            kev=kev,
+            scorers=scorers,
             cache_dir=settings.cache_dir,
             fresh=fresh,
             obscura_path=settings.obscura_path,

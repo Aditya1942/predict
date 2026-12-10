@@ -40,7 +40,7 @@ def _predict_parser() -> argparse.ArgumentParser:
     p.add_argument("match", help='"Arsenal v Chelsea", or one team for its next Match')
     p.add_argument("--date", type=date.fromisoformat, help="the Match on this date (YYYY-MM-DD)")
     p.add_argument("--fresh", action="store_true", help="bypass live caches (fixtures, Team News, Second Opinion)")
-    p.add_argument("--no-news", action="store_true", help="skip Team News (Claude + Kev)")
+    p.add_argument("--no-news", action="store_true", help="skip Team News (research + scoring)")
     p.add_argument("--json", action="store_true", help="print the raw Prediction document")
     return p
 

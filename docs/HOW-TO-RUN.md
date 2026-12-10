@@ -39,9 +39,10 @@ EOF
 - A `.env` in the folder you run from overrides this file. Don't leave blank keys in one (e.g. a copied `.env.example`), because a blank value wins over the real one.
 - Optional extras: `CLAUDE_MODEL` (default `claude-opus-5-5`), `KEV_URL` (default `http://127.0.0.1:8009`; empty turns Kev off), `KEV_MODEL` (default `kev-4b`), `PREDICT_HOME` (default `~/.predict`).
 
-### Start Kev
+### Start Kev (optional)
 
-Team News impact is scored by Kev (kev-4b) on this Mac. Weights (~10 GB) are on the external SSD at
+Team News impact is scored by Kev (kev-4b) on this Mac when it is running; otherwise Claude scores it
+(`PREDICT_SCORER_MODEL`, default `haiku`). Weights (~10 GB) are on the external SSD at
 `/Volumes/KINGSTON/kev/hf`; the Python env is `~/.predict/kev-venv`. With the SSD plugged in, in its own terminal:
 
 ```
@@ -167,7 +168,7 @@ If one fails, the error message names the source. For example, `understat: no Un
 | `no upcoming match ... in the next 60 days` | It searches 60 days ahead, covered Competitions only |
 | `Kickoff has passed — Predictions are locked.` | Too late for this Match |
 | `⚠️ news not applied (... usage limit ...; rerun with --model claude-sonnet-5-5)` | Claude usage limit hit; rerun with `--model claude-sonnet-5-5` or wait for the reset |
-| `⚠️ news not applied (Kev is not running at ...)` | Plug in the SSD and start `scripts/kev-serve.sh` |
+| `Kev is not running at ...; scoring with Claude` | Fine as is. For Kev scores, plug in the SSD and start `scripts/kev-serve.sh` |
 | `odds quota used up or key invalid (HTTP 401)` | Monthly 500 credits used up, or a wrong key. The Prediction is still made without Hot Takes. |
 | `bookmakers don't list ...` | No odds for that Match yet. Try again closer to kickoff. |
 | `clubelo: unavailable and no saved ratings` | ClubElo is down and nothing is cached yet. Retry later (affects Champions League only). |

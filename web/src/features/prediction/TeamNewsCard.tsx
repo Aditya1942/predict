@@ -1,4 +1,4 @@
-import type { Factor, KevLevel, LevelProbabilities, Prediction, Side } from '../../api/types'
+import type { Factor, ScoreLevel, LevelProbabilities, Prediction, Side } from '../../api/types'
 import { ArrowDown, ArrowUp } from '../../components/Icons'
 import { TeamName } from '../../components/TeamName'
 import { formatTime, pct } from '../../lib/format'
@@ -6,8 +6,8 @@ import { Card } from './Card'
 import { ExternalLink, KIND } from './icons'
 import { domainOf } from './util'
 
-const LEVEL_RANK: Record<KevLevel, number> = { no: 0, small: 1, clear: 2, major: 3 }
-const LEVEL_LABEL: Record<KevLevel, string> = { no: 'No', small: 'Small', clear: 'Clear', major: 'Major' }
+const LEVEL_RANK: Record<ScoreLevel, number> = { no: 0, small: 1, clear: 2, major: 3 }
+const LEVEL_LABEL: Record<ScoreLevel, string> = { no: 'No', small: 'Small', clear: 'Clear', major: 'Major' }
 const MISSES: Record<Factor['misses_match'], string | null> = {
   yes: 'Misses the Match',
   likely: 'Likely misses',
@@ -142,15 +142,15 @@ function FactorItem({ factor: f }: { factor: Factor }) {
   )
 }
 
-/** "Attack ↓ Major" with a 3-step meter; the full Kev distribution is in the title / screen-reader text. */
+/** "Attack ↓ Major" with a 3-step meter; the full News Scorer distribution is in the title / screen-reader text. */
 function Effect({ factor: f }: { factor: Factor }) {
   if (f.direction === 'none' || !f.level || f.level === 'no') {
     return <span className="font-medium text-fg-muted">No effect</span>
   }
   const Arrow = f.direction === 'down' ? ArrowDown : ArrowUp
   const rank = LEVEL_RANK[f.level]
-  const dist = f.kev && f.affects ? f.kev[f.affects] : null
-  const distText = dist ? `Kev ${f.affects}: ${describe(dist)}` : undefined
+  const dist = f.scores && f.affects ? f.scores[f.affects] : null
+  const distText = dist ? `News Scorer ${f.affects}: ${describe(dist)}` : undefined
   const affects = f.affects === 'defence' ? 'Defence' : f.affects === 'attack' ? 'Attack' : 'Level'
   return (
     <span className="inline-flex items-center gap-1.5 font-medium text-fg-muted" title={distText}>
@@ -172,5 +172,5 @@ function Effect({ factor: f }: { factor: Factor }) {
 }
 
 function describe(d: LevelProbabilities): string {
-  return (['no', 'small', 'clear', 'major'] as KevLevel[]).map((k) => `${k} ${pct(d[k])}`).join(', ')
+  return (['no', 'small', 'clear', 'major'] as ScoreLevel[]).map((k) => `${k} ${pct(d[k])}`).join(', ')
 }

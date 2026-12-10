@@ -1,16 +1,16 @@
-"""team_news, private: Kev questions for a News Dossier, and Kev's answers -> schema Factors + capped Nudge."""
+"""team_news, private: News Scorer questions for a News Dossier, and the answers -> schema Factors + capped Nudge."""
 
 from dataclasses import dataclass
 from math import prod
 from typing import Any
 
-from predict._team_news_kev import KevAnswers, KevFailed, KevQuestion, NoulQuestion, ScoreQuestion
 from predict._team_news_research import MatchDossier, NewsDossier, NewsFactor
+from predict._team_news_scorers import Answers, NoulQuestion, Question, ScoreQuestion, ScoringFailed
 from predict.find import COMPETITIONS, Match
 from predict.goals import Nudge
-from predict.schema import Factor, KevLevel, KevScores, LevelProbabilities, Side
+from predict.schema import Factor, LevelProbabilities, NewsScores, ScoreLevel, Side
 
-# Kev rates every News Factor on these 4 levels, once for attack and once for defence.
+# The News Scorer rates every News Factor on these 4 levels, once for attack and once for defence.
 LEVELS = (
     "No real change: a fringe or backup player (for example the backup goalkeeper or an unused substitute), or an"
     " absence that has already lasted most of the team's last 6 matches",
@@ -21,7 +21,7 @@ LEVELS = (
     "Major change: the team's key player in this area with no comparable replacement (for example the top scorer"
     " or main creator for chances created, the first-choice goalkeeper or defensive leader for chances conceded)",
 )
-LEVEL_NAMES: tuple[KevLevel, ...] = ("no", "small", "clear", "major")
+LEVEL_NAMES: tuple[ScoreLevel, ...] = ("no", "small", "clear", "major")
 
 # Multipliers per level (v1 tables, unchanged). Attack: on the team's own goals. Concede: on the opponent's goals.
 ATTACK_WEAKEN = (1.00, 0.97, 0.92, 0.85)
@@ -45,14 +45,14 @@ class Asked:
         return f"{self.side}{self.index}"
 
 
-def questions(match: Match, dossier: MatchDossier) -> tuple[Any, dict[str, KevQuestion], list[Asked]]:
-    """Kev's state, every question for one request, and the factors asked about. An absence or doubt for a
+def questions(match: Match, dossier: MatchDossier) -> tuple[Any, dict[str, Question], list[Asked]]:
+    """The scorer's state, every question for one request, and the factors asked about. An absence or doubt for a
     player who does not miss the Match is not asked about. Confirmed lineups replace the start question."""
     teams: tuple[tuple[Side, str, NewsDossier], ...] = (
         ("home", match.home.name, dossier.home),
         ("away", match.away.name, dossier.away),
     )
-    asked_questions: dict[str, KevQuestion] = {}
+    asked_questions: dict[str, Question] = {}
     asked: list[Asked] = []
     for side, team, news in teams:
         for i, factor in enumerate(news.factors):
@@ -101,10 +101,10 @@ def _state(news: NewsDossier, team: str) -> dict:
     }
 
 
-def score(dossier: MatchDossier, asked: list[Asked], answers: KevAnswers | None) -> tuple[list[Factor], Nudge]:
-    """Every dossier factor as a schema Factor (with Kev's scores where it answered), and the capped Nudge.
-    `answers` None (Kev down, or nothing to ask) gives unscored factors and no nudge. Raises KevFailed when
-    `answers` lacks a question that was asked."""
+def score(dossier: MatchDossier, asked: list[Asked], answers: Answers | None) -> tuple[list[Factor], Nudge]:
+    """Every dossier factor as a schema Factor (with the scorer's levels where it answered), and the capped Nudge.
+    `answers` None (no scorer answered, or nothing to ask) gives unscored factors and no nudge. Raises
+    ScoringFailed when `answers` lacks a question that was asked."""
     by_key = {(a.side, a.index): a for a in asked}
     factors: list[Factor] = []
     attack_mults: dict[Side, list[float]] = {"home": [], "away": []}
@@ -137,12 +137,12 @@ def score(dossier: MatchDossier, asked: list[Asked], answers: KevAnswers | None)
     return factors, Nudge(home=multiplier("home", "away"), away=multiplier("away", "home"))
 
 
-def _levels(answers: KevAnswers, name: str) -> tuple[float, ...]:
+def _levels(answers: Answers, name: str) -> tuple[float, ...]:
     probabilities = answers.scores.get(name)
     if probabilities is None:
-        raise KevFailed(f"Kev gave no answer for {name}")
+        raise ScoringFailed(f"{answers.model} gave no answer for {name}")
     if len(probabilities) != len(LEVELS):
-        raise KevFailed(f"Kev answered {name} with {len(probabilities)} levels, expected {len(LEVELS)}")
+        raise ScoringFailed(f"{answers.model} answered {name} with {len(probabilities)} levels, expected {len(LEVELS)}")
     return probabilities
 
 
@@ -166,11 +166,11 @@ def _factor(
     concede: float | None,
 ) -> Factor:
     """Display fields: `affects` is the area the factor moves most; `direction` is whether it makes the team
-    better (up) or worse (down) there; `level` is Kev's most likely level for that area."""
-    kev = affects = level = None
+    better (up) or worse (down) there; `level` is the scorer's most likely level for that area."""
+    scores = affects = level = None
     direction = "none"
     if attack_p is not None and defence_p is not None and attack is not None and concede is not None:
-        kev = KevScores(attack=_level_probabilities(attack_p), defence=_level_probabilities(defence_p))
+        scores = NewsScores(attack=_level_probabilities(attack_p), defence=_level_probabilities(defence_p))
         attack_effect, defence_effect = abs(attack - 1), abs(concede - 1)
         area = "attack" if attack_effect >= defence_effect else "defence"
         probabilities = attack_p if area == "attack" else defence_p
@@ -186,7 +186,7 @@ def _factor(
         misses_match=factor.misses_match,
         matches_missed_of_last_6=factor.matches_missed_of_last_6,
         sources=list(factor.sources),
-        kev=kev,
+        scores=scores,
         p_start=p_start,
         affects=affects,
         direction=direction,

@@ -11,7 +11,7 @@ from predict.claude import ClaudeFailed, ClaudeResult, FakeClaude
 from predict.find import Match, Team
 from predict.goals import Nudge
 from predict.schema import TeamNews
-from predict.team_news import FakeKev, HttpKev, KevFailed, NoulQuestion, ScoreQuestion, team_news
+from predict.team_news import ClaudeScorer, FakeScorer, HttpKev, NoulQuestion, ScoreQuestion, ScoringFailed, team_news
 
 FIXTURES = Path(__file__).parent / "fixtures"
 RESEARCH = json.loads((FIXTURES / "team_news" / "research-arsenal-chelsea.json").read_text())
@@ -70,8 +70,12 @@ def obscura_bin(tmp_path) -> str:
     return str(path)
 
 
-def run(claude, kev, cache_dir, *, now=NOW, fresh=False, obscura_path="", match=MATCH):
-    return team_news(match, now, claude=claude, kev=kev, cache_dir=cache_dir, fresh=fresh, obscura_path=obscura_path)
+def run(claude, scorers, cache_dir, *, now=NOW, fresh=False, obscura_path="", match=MATCH):
+    """`scorers`: one News Scorer, or a list tried in order."""
+    scorers = scorers if isinstance(scorers, list) else [scorers]
+    return team_news(
+        match, now, claude=claude, scorers=scorers, cache_dir=cache_dir, fresh=fresh, obscura_path=obscura_path
+    )
 
 
 # --- Kev wire format, against the captured kev-serve.sh exchange -----------------------------------------------------
@@ -95,11 +99,11 @@ def test_one_kev_request_scores_every_factor_in_the_captured_wire_format(tmp_pat
     assert len(requests) == 1
     assert str(requests[0].url) == "http://127.0.0.1:8009/v1/systemone"
     assert json.loads(requests[0].content) == KEV_REQUEST
-    assert result.kev_model == "kev-latest"
+    assert result.scorer_model == "kev-latest"
 
     saka = result.news.factors[0]
     probabilities = KEV_RESPONSE["answers"]["home0_attack"]["probabilities"]
-    assert saka.kev.attack.model_dump() == pytest.approx(
+    assert saka.scores.attack.model_dump() == pytest.approx(
         {name: probabilities[str(i)] for i, name in enumerate(("no", "small", "clear", "major"))}, abs=1e-3
     )
     saliba = result.news.factors[1]
@@ -141,7 +145,7 @@ def test_kev_noul_wire_format():
 )
 def test_kev_failures_raise_kev_failed(handler, message):
     kev = HttpKev("http://kev", kev_transport(handler))
-    with pytest.raises(KevFailed, match=message):
+    with pytest.raises(ScoringFailed, match=message):
         kev.ask({}, {"q": ScoreQuestion("How much?", ("a", "b", "c", "d"))})
 
 
@@ -150,7 +154,7 @@ def test_kev_failures_raise_kev_failed(handler, message):
 
 def test_prompt_names_the_match_rules_and_sources(tmp_path, no_obscura):
     claude = FakeClaude([research()])
-    run(claude, FakeKev(), tmp_path)
+    run(claude, FakeScorer(), tmp_path)
     prompt = claude.calls[0]["prompt"]
     for text in ("Arsenal FC (home) v Chelsea FC (away)", "Premier League", "2026-12-13 at 17:30 UTC"):
         assert text in prompt
@@ -165,7 +169,7 @@ def test_prompt_names_the_match_rules_and_sources(tmp_path, no_obscura):
 
 def test_without_obscura_research_uses_websearch_and_webfetch_with_a_one_line_note(tmp_path, no_obscura):
     claude = FakeClaude([research()])
-    result = run(claude, FakeKev(), tmp_path)
+    result = run(claude, FakeScorer(), tmp_path)
     assert claude.calls[0]["tools"] == ["WebSearch", "WebFetch"]
     assert not claude.calls[0]["mcp_servers"]
     assert "Obscura" not in claude.calls[0]["prompt"]
@@ -176,7 +180,7 @@ def test_without_obscura_research_uses_websearch_and_webfetch_with_a_one_line_no
 def test_obscura_on_path_runs_as_a_read_only_stdio_mcp_server(tmp_path, obscura_bin, monkeypatch):
     monkeypatch.setenv("PATH", os.path.dirname(obscura_bin))
     claude = FakeClaude([research()])
-    result = run(claude, FakeKev(), tmp_path)
+    result = run(claude, FakeScorer(), tmp_path)
     call = claude.calls[0]
     assert call["mcp_servers"] == {"obscura": {"type": "stdio", "command": obscura_bin, "args": ["mcp"]}}
     assert set(call["tools"]) == {"WebSearch", "WebFetch"} | OBSCURA_TOOLS
@@ -186,13 +190,13 @@ def test_obscura_on_path_runs_as_a_read_only_stdio_mcp_server(tmp_path, obscura_
 
 def test_obscura_path_setting_wins_over_path(tmp_path, obscura_bin, no_obscura):
     claude = FakeClaude([research()])
-    run(claude, FakeKev(), tmp_path, obscura_path=obscura_bin)
+    run(claude, FakeScorer(), tmp_path, obscura_path=obscura_bin)
     assert claude.calls[0]["mcp_servers"]["obscura"]["command"] == obscura_bin
 
 
 def test_obscura_path_that_is_not_executable_falls_back_with_a_note(tmp_path, no_obscura):
     claude = FakeClaude([research()])
-    result = run(claude, FakeKev(), tmp_path, obscura_path=str(tmp_path / "missing"))
+    result = run(claude, FakeScorer(), tmp_path, obscura_path=str(tmp_path / "missing"))
     assert claude.calls[0]["tools"] == ["WebSearch", "WebFetch"]
     assert "is not executable" in result.warnings[0].message
 
@@ -208,24 +212,24 @@ def test_factors_need_a_url_that_is_not_fotmob_or_sofascore(tmp_path, no_obscura
         factor(player="Not a URL", sources=["BBC Sport"]),
         factor(player="Mixed", sources=["https://www.fotmob.com/x", "https://www.arsenal.com/news/x"]),
     ]
-    result = run(FakeClaude([research(home=home)]), FakeKev(), tmp_path)
+    result = run(FakeClaude([research(home=home)]), FakeScorer(), tmp_path)
     assert [(f.player, f.sources) for f in result.news.factors] == [("Mixed", ["https://www.arsenal.com/news/x"])]
 
 
 def test_at_most_six_factors_per_team_in_ranked_order(tmp_path, no_obscura):
     home = [factor(player=f"P{i}") for i in range(8)]
-    result = run(FakeClaude([research(home=home)]), FakeKev(), tmp_path)
+    result = run(FakeClaude([research(home=home)]), FakeScorer(), tmp_path)
     assert [f.player for f in result.news.factors] == [f"P{i}" for i in range(6)]
 
 
 def test_no_news_gives_empty_factors_and_no_kev_request(tmp_path, no_obscura):
-    kev = FakeKev()
+    kev = FakeScorer()
     result = run(FakeClaude([research()]), kev, tmp_path)
     assert result.news == TeamNews(
         lineups={"status": "not_out", "expected_at": KICKOFF - timedelta(hours=1)}, factors=[]
     )
     assert result.nudge == Nudge(1.0, 1.0)
-    assert result.kev_model is None
+    assert result.scorer_model is None
     assert kev.calls == []
 
 
@@ -233,7 +237,7 @@ def test_no_news_gives_empty_factors_and_no_kev_request(tmp_path, no_obscura):
 
 
 def test_each_factor_gets_attack_and_defence_score_questions_with_tightened_levels(tmp_path, no_obscura):
-    kev = FakeKev()
+    kev = FakeScorer()
     run(
         FakeClaude([research(home=[factor()], away=[factor(kind="hot_streak", player="Cole Palmer", misses="n/a")])]),
         kev,
@@ -262,11 +266,11 @@ def test_absence_or_doubt_for_a_player_who_plays_is_not_asked_about(tmp_path, no
         factor(kind="doubtful", player="Saliba", misses="no"),
         factor(kind="return", misses="no"),
     ]
-    kev = FakeKev(score=(0, 0, 0, 1))
+    kev = FakeScorer(score=(0, 0, 0, 1))
     result = run(FakeClaude([research(home=home)]), kev, tmp_path)
     assert set(kev.calls[0]["questions"]) == {"home2_attack", "home2_defence"}
     skipped = result.news.factors[0]
-    assert (skipped.kev, skipped.p_start, skipped.affects, skipped.direction, skipped.level) == (
+    assert (skipped.scores, skipped.p_start, skipped.affects, skipped.direction, skipped.level) == (
         None,
         None,
         None,
@@ -277,7 +281,7 @@ def test_absence_or_doubt_for_a_player_who_plays_is_not_asked_about(tmp_path, no
 
 def test_doubtful_or_likely_out_players_get_a_start_question(tmp_path, no_obscura):
     home = [factor(kind="doubtful", player="Saliba", misses="likely"), factor(misses="likely"), factor(misses="yes")]
-    kev = FakeKev()
+    kev = FakeScorer()
     run(FakeClaude([research(home=home)]), kev, tmp_path)
     starts = {name: q for name, q in kev.calls[0]["questions"].items() if isinstance(q, NoulQuestion)}
     assert set(starts) == {"home0_starts", "home1_starts"}
@@ -289,7 +293,7 @@ def test_confirmed_lineup_sets_p_start_from_the_xi_without_a_start_question(tmp_
         factor(kind="doubtful", player="Saliba", misses="no", in_starting_xi=True),
         factor(kind="hot_streak", player="Gyokeres", misses="n/a", in_starting_xi=False),
     ]
-    kev = FakeKev(score=(0, 0, 0, 1))
+    kev = FakeScorer(score=(0, 0, 0, 1))
     result = run(FakeClaude([research(home=home, home_confirmed=True, away_confirmed=True)]), kev, tmp_path)
     assert not any(isinstance(q, NoulQuestion) for q in kev.calls[0]["questions"].values())
     [streak] = result.news.factors[1:]
@@ -304,7 +308,7 @@ def test_confirmed_lineup_sets_p_start_from_the_xi_without_a_start_question(tmp_
 def test_nudge_is_expected_multiplier_own_attack_times_opponent_concede(tmp_path, no_obscura):
     home = [factor()]  # weakening
     away = [factor(kind="return", player="Reece James", misses="n/a")]  # boost
-    kev = FakeKev(
+    kev = FakeScorer(
         overrides={
             "home0_attack": (0.0, 0.0, 1.0, 0.0),  # 0.92
             "home0_defence": (0.5, 0.5, 0.0, 0.0),  # 1.015
@@ -315,7 +319,7 @@ def test_nudge_is_expected_multiplier_own_attack_times_opponent_concede(tmp_path
     result = run(FakeClaude([research(home=home, away=away)]), kev, tmp_path)
     assert result.nudge.home == pytest.approx(0.92 * 0.97)
     assert result.nudge.away == pytest.approx(1.10 * 1.015)
-    assert result.kev_model == "fake-kev"
+    assert result.scorer_model == "fake-kev"
     saka, james = result.news.factors
     assert (saka.team, saka.affects, saka.direction, saka.level) == ("home", "attack", "down", "clear")
     assert (james.team, james.affects, james.direction, james.level) == ("away", "attack", "up", "major")
@@ -323,7 +327,7 @@ def test_nudge_is_expected_multiplier_own_attack_times_opponent_concede(tmp_path
 
 def test_start_probability_softens_weakening_news(tmp_path, no_obscura):
     home = [factor(kind="doubtful", player="Saliba", misses="likely")]
-    kev = FakeKev(score=(0, 0, 0, 1), noul=0.25)
+    kev = FakeScorer(score=(0, 0, 0, 1), noul=0.25)
     result = run(FakeClaude([research(home=home)]), kev, tmp_path)
     assert result.nudge.home == pytest.approx(1 - (1 - 0.85) * 0.75)
     assert result.nudge.away == pytest.approx(1 - (1 - 1.15) * 0.75)
@@ -332,16 +336,16 @@ def test_start_probability_softens_weakening_news(tmp_path, no_obscura):
 
 def test_nudge_is_clamped(tmp_path, no_obscura):
     home = [factor(player=f"P{i}") for i in range(6)]
-    result = run(FakeClaude([research(home=home)]), FakeKev(score=(0, 0, 0, 1)), tmp_path)
+    result = run(FakeClaude([research(home=home)]), FakeScorer(score=(0, 0, 0, 1)), tmp_path)
     assert result.nudge == Nudge(home=0.75, away=1.25)
 
 
 def test_level_zero_changes_nothing_and_has_no_display_effect(tmp_path, no_obscura):
-    result = run(FakeClaude([research(home=[factor()])]), FakeKev(score=(1, 0, 0, 0)), tmp_path)
+    result = run(FakeClaude([research(home=[factor()])]), FakeScorer(score=(1, 0, 0, 0)), tmp_path)
     [f] = result.news.factors
     assert result.nudge == Nudge(1.0, 1.0)
     assert (f.affects, f.direction, f.level) == (None, "none", "no")
-    assert f.kev.attack.no == 1.0
+    assert f.scores.attack.no == 1.0
 
 
 # --- failures --------------------------------------------------------------------------------------------------------
@@ -352,11 +356,11 @@ def test_level_zero_changes_nothing_and_has_no_display_effect(tmp_path, no_obscu
     [ClaudeFailed("Claude run failed: error_max_turns"), ClaudeResult("", structured={"home": "nope"})],
 )
 def test_claude_failure_gives_empty_news_no_nudge_and_a_warning(tmp_path, no_obscura, response):
-    kev = FakeKev()
+    kev = FakeScorer()
     result = run(FakeClaude([response]), kev, tmp_path)
     assert result.news.factors == []
     assert result.nudge == Nudge(1.0, 1.0)
-    assert result.kev_model is None
+    assert result.scorer_model is None
     assert kev.calls == []
     assert any(w.source == "team_news" and "stats-only" in w.message for w in result.warnings)
 
@@ -368,10 +372,10 @@ def test_kev_down_shows_the_dossier_without_a_nudge(tmp_path, no_obscura):
     kev = HttpKev("http://127.0.0.1:8009", kev_transport(refused))
     result = run(FakeClaude([research(home=[factor()])]), kev, tmp_path)
     assert [f.player for f in result.news.factors] == ["Bukayo Saka"]
-    assert result.news.factors[0].kev is None
+    assert result.news.factors[0].scores is None
     assert result.nudge == Nudge(1.0, 1.0)
-    assert result.kev_model is None
-    [kev_warning] = [w for w in result.warnings if w.source == "kev"]
+    assert result.scorer_model is None
+    [kev_warning] = [w for w in result.warnings if w.source == "news_scorer"]
     assert "start it with scripts/kev-serve.sh" in kev_warning.message
 
 
@@ -380,17 +384,17 @@ def test_kev_down_shows_the_dossier_without_a_nudge(tmp_path, no_obscura):
 
 def test_dossier_and_kev_scores_are_reused_within_six_hours(tmp_path, no_obscura):
     claude = FakeClaude([research(home=[factor()])])
-    kev = FakeKev(score=(0, 0, 1, 0))
+    kev = FakeScorer(score=(0, 0, 1, 0))
     first = run(claude, kev, tmp_path)
     second = run(claude, kev, tmp_path, now=NOW + timedelta(hours=5, minutes=59))
     assert len(claude.calls) == 1 and len(kev.calls) == 1
-    assert second.news == first.news and second.nudge == first.nudge and second.kev_model == "fake-kev"
+    assert second.news == first.news and second.nudge == first.nudge and second.scorer_model == "fake-kev"
     assert second.warnings == ()  # no Obscura note: nothing was researched
 
 
 def test_dossier_expires_after_six_hours_and_kev_rescores_a_changed_dossier(tmp_path, no_obscura):
     claude = FakeClaude([research(home=[factor()]), research(home=[factor(summary="Saka is out for a month.")])])
-    kev = FakeKev()
+    kev = FakeScorer()
     run(claude, kev, tmp_path)
     result = run(claude, kev, tmp_path, now=NOW + timedelta(hours=6))
     assert len(claude.calls) == 2 and len(kev.calls) == 2
@@ -399,7 +403,7 @@ def test_dossier_expires_after_six_hours_and_kev_rescores_a_changed_dossier(tmp_
 
 def test_same_dossier_reuses_kev_scores_even_when_researched_again(tmp_path, no_obscura):
     claude = FakeClaude([research(home=[factor()]), research(home=[factor()])])
-    kev = FakeKev()
+    kev = FakeScorer()
     run(claude, kev, tmp_path)
     run(claude, kev, tmp_path, now=NOW + timedelta(hours=7))
     assert len(claude.calls) == 2 and len(kev.calls) == 1
@@ -407,7 +411,7 @@ def test_same_dossier_reuses_kev_scores_even_when_researched_again(tmp_path, no_
 
 def test_fresh_bypasses_both_caches_and_still_writes(tmp_path, no_obscura):
     claude = FakeClaude([research(home=[factor()]), research(home=[factor(summary="Saka trained today.")])])
-    kev = FakeKev()
+    kev = FakeScorer()
     run(claude, kev, tmp_path)
     run(claude, kev, tmp_path, fresh=True)
     assert len(claude.calls) == 2 and len(kev.calls) == 2
@@ -418,7 +422,7 @@ def test_fresh_bypasses_both_caches_and_still_writes(tmp_path, no_obscura):
 
 def test_fresh_rescores_the_same_dossier(tmp_path, no_obscura):
     claude = FakeClaude([research(home=[factor()]), research(home=[factor()])])
-    kev = FakeKev()
+    kev = FakeScorer()
     run(claude, kev, tmp_path)
     run(claude, kev, tmp_path, fresh=True)
     assert len(kev.calls) == 2
@@ -429,35 +433,126 @@ def test_dossier_without_lineups_is_not_reused_within_75_minutes_of_kickoff(tmp_
         [research(home=[factor()]), research(home=[factor()], home_confirmed=True, away_confirmed=True)]
     )
     before = KICKOFF - timedelta(hours=2)
-    run(claude, FakeKev(), tmp_path, now=before)
-    run(claude, FakeKev(), tmp_path, now=KICKOFF - timedelta(minutes=76))
+    run(claude, FakeScorer(), tmp_path, now=before)
+    run(claude, FakeScorer(), tmp_path, now=KICKOFF - timedelta(minutes=76))
     assert len(claude.calls) == 1
-    result = run(claude, FakeKev(), tmp_path, now=KICKOFF - timedelta(minutes=75))
+    result = run(claude, FakeScorer(), tmp_path, now=KICKOFF - timedelta(minutes=75))
     assert len(claude.calls) == 2 and result.news.lineups.status == "confirmed"
-    run(claude, FakeKev(), tmp_path, now=KICKOFF - timedelta(minutes=30))  # confirmed lineups: reused
+    run(claude, FakeScorer(), tmp_path, now=KICKOFF - timedelta(minutes=30))  # confirmed lineups: reused
     assert len(claude.calls) == 2
 
 
 def test_dossier_cache_is_per_match(tmp_path, no_obscura):
     claude = FakeClaude([research(home=[factor()]), research()])
-    run(claude, FakeKev(), tmp_path)
+    run(claude, FakeScorer(), tmp_path)
     other = Match("PL", MATCH.away, MATCH.home, KICKOFF + timedelta(days=60), "scheduled")
-    run(claude, FakeKev(), tmp_path, match=other)
+    run(claude, FakeScorer(), tmp_path, match=other)
     assert len(claude.calls) == 2
 
 
 def test_a_failed_kev_run_is_not_cached(tmp_path, no_obscura):
     claude = FakeClaude([research(home=[factor()])])
-    run(claude, FakeKev(error=KevFailed("Kev is not running")), tmp_path)
-    kev = FakeKev()
+    run(claude, FakeScorer(error=ScoringFailed("Kev is not running")), tmp_path)
+    kev = FakeScorer()
     result = run(claude, kev, tmp_path)
-    assert len(kev.calls) == 1 and result.kev_model == "fake-kev"
+    assert len(kev.calls) == 1 and result.scorer_model == "fake-kev"
 
 
 def test_a_corrupt_cache_entry_counts_as_missing(tmp_path, no_obscura):
     claude = FakeClaude([research(home=[factor()]), research(home=[factor()])])
-    run(claude, FakeKev(), tmp_path)
+    run(claude, FakeScorer(), tmp_path)
     for path in (tmp_path / "team_news").glob("*.json"):
         path.write_text("{not json")
-    run(claude, FakeKev(), tmp_path)
+    run(claude, FakeScorer(), tmp_path)
     assert len(claude.calls) == 2
+
+
+# --- fallback to Claude when Kev can't answer ------------------------------------------------------------------------
+
+
+def test_kev_down_falls_back_to_the_next_scorer_with_a_note(tmp_path, no_obscura):
+    kev = FakeScorer(error=ScoringFailed("Kev is not running at http://127.0.0.1:8009"), model="kev-latest")
+    fallback = FakeScorer(score=(0, 0, 1, 0), model="haiku", name="Claude")
+    result = run(FakeClaude([research(home=[factor()])]), [kev, fallback], tmp_path)
+    assert len(kev.calls) == 1 and len(fallback.calls) == 1
+    assert result.scorer_model == "haiku"
+    assert result.nudge.home == pytest.approx(0.92)
+    assert result.news.factors[0].scores is not None
+    [note] = [w for w in result.warnings if w.source == "news_scorer"]
+    assert note.message == "Kev is not running at http://127.0.0.1:8009; scoring with Claude"
+
+
+def test_an_unreadable_kev_answer_also_falls_back(tmp_path, no_obscura):
+    kev = FakeScorer(overrides={"home0_attack": (1.0, 0.0)}, model="kev-latest")  # wrong number of levels
+    fallback = FakeScorer(model="haiku", name="Claude")
+    result = run(FakeClaude([research(home=[factor()])]), [kev, fallback], tmp_path)
+    assert result.scorer_model == "haiku"
+    assert "answered home0_attack with 2 levels" in result.warnings[-1].message
+
+
+def test_every_scorer_failing_shows_the_dossier_without_a_nudge(tmp_path, no_obscura):
+    kev = FakeScorer(error=ScoringFailed("Kev is not running"), model="kev-latest")
+    fallback = FakeScorer(error=ScoringFailed("Claude could not score Team News"), model="haiku", name="Claude")
+    result = run(FakeClaude([research(home=[factor()])]), [kev, fallback], tmp_path)
+    assert result.nudge == Nudge(1.0, 1.0) and result.scorer_model is None
+    assert result.news.factors[0].scores is None
+    assert [w.message for w in result.warnings if w.source == "news_scorer"] == [
+        "Kev is not running; scoring with Claude",
+        "Claude could not score Team News; Team News is shown without a nudge",
+    ]
+
+
+def test_scores_are_cached_per_scorer_so_kev_rescores_once_it_is_back(tmp_path, no_obscura):
+    claude = FakeClaude([research(home=[factor()])])
+    fallback = FakeScorer(model="haiku", name="Claude")
+    run(claude, [FakeScorer(error=ScoringFailed("down"), model="kev-latest"), fallback], tmp_path)
+    kev = FakeScorer(model="kev-latest")
+    result = run(claude, [kev, fallback], tmp_path)
+    assert len(kev.calls) == 1 and len(fallback.calls) == 1
+    assert result.scorer_model == "kev-latest"
+    again = run(claude, [FakeScorer(error=ScoringFailed("down"), model="kev-latest"), fallback], tmp_path)
+    assert len(fallback.calls) == 1 and again.scorer_model == "kev-latest"  # Kev's cached answer still wins
+
+
+def test_claude_cached_scores_are_reused_while_kev_stays_down(tmp_path, no_obscura):
+    claude = FakeClaude([research(home=[factor()])])
+    fallback = FakeScorer(model="haiku", name="Claude")
+    for _ in range(2):
+        run(claude, [FakeScorer(error=ScoringFailed("down"), model="kev-latest"), fallback], tmp_path)
+    assert len(fallback.calls) == 1
+
+
+# --- Claude as a News Scorer -----------------------------------------------------------------------------------------
+
+
+QUESTIONS = {
+    "home0_attack": ScoreQuestion("How much does this change chances Arsenal creates?", ("none", "s", "c", "m")),
+    "home0_starts": NoulQuestion("Will Saka start this Match for Arsenal?"),
+}
+
+
+def test_claude_scorer_asks_every_question_with_a_strict_schema_and_no_tools():
+    claude = FakeClaude([ClaudeResult("", structured={"home0_attack": [0.1, 0.2, 0.3, 0.2], "home0_starts": 0.4})])
+    answers = ClaudeScorer(claude).ask({"match": {"home": "Arsenal FC"}}, QUESTIONS)
+    assert answers.model == "fake-claude"
+    assert answers.scores["home0_attack"] == pytest.approx((0.125, 0.25, 0.375, 0.25))  # renormalised
+    assert answers.nouls == {"home0_starts": 0.4}
+    [call] = claude.calls
+    assert call["tools"] == []
+    assert "Arsenal FC" in call["prompt"] and "home0_attack (score)" in call["prompt"] and "3. m" in call["prompt"]
+    schema = call["output_schema"]
+    assert schema["required"] == ["home0_attack", "home0_starts"]
+    assert schema["properties"]["home0_attack"]["minItems"] == schema["properties"]["home0_attack"]["maxItems"] == 4
+
+
+@pytest.mark.parametrize(
+    ("response", "message"),
+    [
+        (ClaudeFailed("Claude run failed: error_max_turns"), "Claude could not score Team News"),
+        (ClaudeResult("", structured={"home0_starts": 0.4}), "could not be read"),
+        (ClaudeResult("", structured={"home0_attack": [0, 0, 0, 0], "home0_starts": 0.4}), "no probability"),
+    ],
+)
+def test_claude_scorer_failures_raise_scoring_failed(response, message):
+    with pytest.raises(ScoringFailed, match=message):
+        ClaudeScorer(FakeClaude([response])).ask({}, QUESTIONS)

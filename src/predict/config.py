@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     api_football_key: str = Field("", validation_alias="API_FOOTBALL_KEY")  # Second Opinion; empty → skipped
     claude_model: str = Field("sonnet", validation_alias="PREDICT_CLAUDE_MODEL")
     kev_url: str = Field("http://127.0.0.1:8009", validation_alias="KEV_URL")  # scripts/kev-serve.sh
+    scorer_model: str = Field("haiku", validation_alias="PREDICT_SCORER_MODEL")  # Claude, when Kev is down
     obscura_path: str = Field("", validation_alias="OBSCURA_PATH")  # when `obscura` is not on PATH
 
     @property
