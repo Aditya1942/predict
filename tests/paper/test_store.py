@@ -90,3 +90,20 @@ def test_missed_and_bust_are_recorded(tmp_path):
     store.mark_bust(account.id, at=T0)
     assert [(m.reason, m.time_point) for m in store.missed_rows()] == [("quota", TimePoint.T24H)]
     assert store.accounts()[0].bust_at == T0
+
+
+def test_done_covers_runs_and_match_level_missed_only(tmp_path):
+    store = _store(tmp_path)
+    [account] = store.accounts()
+    store.record_run("m1", TimePoint.T60M, fixture_id=1, odds_snapshot_id=None, model_snapshot_id=None, at=T0)
+    store.missed("m2", TimePoint.T3H, "quota", at=T0)
+    store.missed("m3", TimePoint.T3H, "no_price", at=T0, account_id=account.id)  # one account only
+    assert store.done() == {("m1", TimePoint.T60M), ("m2", TimePoint.T3H)}
+
+
+def test_replay_bets_have_their_own_bankroll(tmp_path):
+    store = _store(tmp_path)
+    [account] = store.accounts()
+    store.place(replace(_bet(account.id, stake=300), replay=True))
+    assert store.free_bankroll(account.id) == 10_000
+    assert store.free_bankroll(account.id, replay=True) == 9_700

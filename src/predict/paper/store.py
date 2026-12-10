@@ -82,6 +82,15 @@ CREATE TABLE IF NOT EXISTS bet_legs (
     status TEXT,
     PRIMARY KEY (bet_id, position)
 );
+CREATE TABLE IF NOT EXISTS tp_runs (
+    match_key TEXT NOT NULL,
+    time_point TEXT NOT NULL,
+    fixture_id INTEGER,
+    odds_snapshot_id INTEGER,
+    model_snapshot_id INTEGER,
+    at TEXT NOT NULL,
+    PRIMARY KEY (match_key, time_point)
+);
 CREATE TABLE IF NOT EXISTS missed (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     account_id INTEGER,
@@ -163,6 +172,16 @@ class ModelSnapshotRow:
 
 
 @dataclass(frozen=True)
+class RunRow:
+    match_key: str
+    time_point: TimePoint
+    fixture_id: int | None
+    odds_snapshot_id: int | None
+    model_snapshot_id: int | None
+    at: datetime
+
+
+@dataclass(frozen=True)
 class MissedRow:
     account_id: int | None
     match_key: str
@@ -214,30 +233,32 @@ class PaperStore:
 
     # --- money ---
 
-    def bankroll(self, account_id: int) -> int:
-        """start − Σ Stakes + Σ payouts, counting open Stakes as still held."""
-        return self._money(account_id, include_open=False)
+    def bankroll(self, account_id: int, *, replay: bool = False) -> int:
+        """start − Σ Stakes + Σ payouts, counting open Stakes as still held. `replay`: the Replay bets' Bankroll
+        instead of the live one (the two never mix)."""
+        return self._money(account_id, include_open=False, replay=replay)
 
-    def free_bankroll(self, account_id: int) -> int:
+    def free_bankroll(self, account_id: int, *, replay: bool = False) -> int:
         """Bankroll minus the Stakes of open bets: what a new Stake can come from."""
-        return self._money(account_id, include_open=True)
+        return self._money(account_id, include_open=True, replay=replay)
 
-    def _money(self, account_id: int, *, include_open: bool) -> int:
+    def _money(self, account_id: int, *, include_open: bool, replay: bool) -> int:
         sql = (
             "SELECT a.start_inr,"
             " COALESCE(SUM(CASE WHEN b.status != 'open' THEN b.payout - b.stake END), 0),"
             " COALESCE(SUM(CASE WHEN b.status = 'open' THEN b.stake END), 0)"
-            " FROM paper_accounts a LEFT JOIN paper_bets b ON b.account_id = a.id AND b.replay = 0"
+            " FROM paper_accounts a LEFT JOIN paper_bets b ON b.account_id = a.id AND b.replay = ?"
             " WHERE a.id = ? GROUP BY a.id"
         )
         with closing(self._connect()) as db:
-            start, settled, open_stakes = db.execute(sql, (account_id,)).fetchone()
+            start, settled, open_stakes = db.execute(sql, (int(replay), account_id)).fetchone()
         return start + settled - (open_stakes if include_open else 0)
 
-    def open_count(self, account_id: int) -> int:
+    def open_count(self, account_id: int, *, replay: bool = False) -> int:
         with closing(self._connect()) as db:
             return db.execute(
-                "SELECT COUNT(*) FROM paper_bets WHERE account_id = ? AND status = 'open' AND replay = 0", (account_id,)
+                "SELECT COUNT(*) FROM paper_bets WHERE account_id = ? AND status = 'open' AND replay = ?",
+                (account_id, int(replay)),
             ).fetchone()[0]
 
     # --- bets ---
@@ -394,6 +415,66 @@ class PaperStore:
             r[0], r[1], TimePoint(r[2]), _dt(r[3]), probs, tuple(json.loads(r[5])), json.loads(r[6]), r[7]
         )
 
+    # --- Time Point runs ---
+
+    def record_run(
+        self,
+        match_key: str,
+        time_point: TimePoint,
+        *,
+        fixture_id: int | None,
+        odds_snapshot_id: int | None,
+        model_snapshot_id: int | None,
+        at: datetime,
+    ) -> None:
+        with closing(self._connect()) as db, db:
+            db.execute(
+                "INSERT OR REPLACE INTO tp_runs"
+                " (match_key, time_point, fixture_id, odds_snapshot_id, model_snapshot_id, at)"
+                " VALUES (?, ?, ?, ?, ?, ?)",
+                (match_key, time_point.value, fixture_id, odds_snapshot_id, model_snapshot_id, _iso(at)),
+            )
+
+    def runs(self, *, since: datetime | None = None) -> list[RunRow]:
+        where, params = ("", ()) if since is None else (" WHERE at >= ?", (_iso(since),))
+        with closing(self._connect()) as db:
+            rows = db.execute(
+                "SELECT match_key, time_point, fixture_id, odds_snapshot_id, model_snapshot_id, at FROM tp_runs"
+                f"{where} ORDER BY at",
+                params,
+            ).fetchall()
+        return [RunRow(r[0], TimePoint(r[1]), r[2], r[3], r[4], _dt(r[5])) for r in rows]
+
+    def done(self) -> set[tuple[str, TimePoint]]:
+        """Time Points finished: run, or Missed for the whole Match."""
+        with closing(self._connect()) as db:
+            rows = db.execute(
+                "SELECT match_key, time_point FROM tp_runs"
+                " UNION SELECT match_key, time_point FROM missed WHERE account_id IS NULL"
+            ).fetchall()
+        return {(k, TimePoint(t)) for k, t in rows}
+
+    def odds_snapshot(self, snapshot_id: int) -> OddsSnapshotRow | None:
+        with closing(self._connect()) as db:
+            r = db.execute(
+                "SELECT id, fixture_id, time_point, fetched_at, updated_at, body FROM odds_snapshots WHERE id = ?",
+                (snapshot_id,),
+            ).fetchone()
+        return (
+            None
+            if r is None
+            else OddsSnapshotRow(r[0], r[1], TimePoint(r[2]), _dt(r[3]), _opt_dt(r[4]), json.loads(r[5]))
+        )
+
+    def model_snapshot(self, snapshot_id: int) -> ModelSnapshotRow | None:
+        with closing(self._connect()) as db:
+            r = db.execute(
+                "SELECT id, match_key, time_point, made_at, probs, nudge, second_opinion, prediction_id"
+                " FROM model_snapshots WHERE id = ?",
+                (snapshot_id,),
+            ).fetchone()
+        return None if r is None else _model_row(r)
+
     # --- Missed ---
 
     def missed(
@@ -452,6 +533,13 @@ def _bet(r: tuple, legs: tuple[Leg, ...]) -> Bet:
         closing_price=r[19],
         settled_at=_opt_dt(r[20]),
         legs=legs,
+    )
+
+
+def _model_row(r: tuple) -> ModelSnapshotRow:
+    probs = {(m, a): p for m, a, p in json.loads(r[4])}
+    return ModelSnapshotRow(
+        r[0], r[1], TimePoint(r[2]), _dt(r[3]), probs, tuple(json.loads(r[5])), json.loads(r[6]), r[7]
     )
 
 
