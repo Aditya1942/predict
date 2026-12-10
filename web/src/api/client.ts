@@ -1,6 +1,10 @@
 import type {
   PredictionsParams,
   Competition,
+  MissedByDay,
+  PaperAccountDetail,
+  PaperAccountPage,
+  PaperAccountsParams,
   Prediction,
   PredictionPage,
   PredictionSummary,
@@ -76,4 +80,12 @@ export const api = {
     request<PredictionSummary[]>(`/api/teams/${encodeURIComponent(name)}/predictions`),
 
   competitions: () => request<Competition[]>('/api/competitions'),
+
+  paperAccounts: (params: PaperAccountsParams = {}) =>
+    request<PaperAccountPage>(withQuery('/api/paper/accounts', params)),
+
+  paperAccount: (id: number | string) =>
+    request<PaperAccountDetail>(`/api/paper/accounts/${encodeURIComponent(String(id))}`),
+
+  paperMissed: (days = 7) => request<MissedByDay>(withQuery('/api/paper/missed', { days })),
 }

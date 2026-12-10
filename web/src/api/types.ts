@@ -275,6 +275,120 @@ export interface PredictRequest {
   fresh: boolean
 }
 
+// --- Paper betting (src/predict/web/paper_api.py) ---
+
+export type PaperSort = 'roi' | 'profit' | 'bets' | 'clv' | 'bankroll'
+
+/** Mirrors `Strategy` in `_summary`: slugs, not the Python class names. */
+export interface PaperStrategy {
+  markets: string[]
+  selection: string
+  time_point: string
+  odds_band: [number, number] | null
+  bet_limit: string
+  stake_rule: string
+  bust_rule: string
+}
+
+/** Keys are the report's Price Age buckets. */
+export interface RoiByPriceAge {
+  '<60m': number | null
+  '60-180m': number | null
+  '>180m': number | null
+}
+
+/** One row of `GET /api/paper/accounts`. `passes` is the month-1 mark for Headline Strategies. */
+export interface PaperAccountSummary {
+  account_id: number
+  strategy_id: string
+  headline: string | null
+  start: number
+  bets: number
+  settled: number
+  won: number
+  lost: number
+  void: number
+  staked: number
+  profit: number
+  roi: number | null
+  hit_rate: number | null
+  bankroll: number
+  max_drawdown: number
+  mean_clv: number | null
+  roi_by_price_age: RoiByPriceAge
+  bust_at: string | null
+  passes: boolean
+  strategy: PaperStrategy | null
+}
+
+export interface PaperAccountPage {
+  items: PaperAccountSummary[]
+  total: number
+}
+
+export interface PaperAccountsParams {
+  headline?: boolean
+  time_point?: string
+  market?: string
+  min_bets?: number
+  sort?: PaperSort
+  limit?: number
+  offset?: number
+}
+
+export interface PaperCurvePoint {
+  at: string
+  bankroll: number
+}
+
+/** One leg of an Accumulator. `status` is null until that leg settles. */
+export interface PaperLeg {
+  match_key: string
+  fixture_id: number | null
+  market: string
+  answer: string
+  price: number
+  status: string | null
+}
+
+export interface PaperBet {
+  id: number | null
+  account_id: number
+  match_key: string
+  fixture_id: number | null
+  time_point: string
+  /** `"accumulator"` when the Paper Bet is an Accumulator; the answers are `legs`. */
+  market: string
+  answer: string
+  price: number
+  bookmaker: string
+  price_age_s: number | null
+  prob: number | null
+  edge: number | null
+  stake: number
+  placed_at: string
+  model_snapshot_id: number | null
+  odds_snapshot_id: number | null
+  replay: boolean
+  legs: PaperLeg[]
+  status: string
+  payout: number | null
+  closing_price: number | null
+  settled_at: string | null
+}
+
+/**
+ * `GET /api/paper/accounts/{id}`. The list is also named `bets`, so it replaces the summary count.
+ * The count is `bets` on the leaderboard; here it is the non-replay length of this list.
+ */
+export interface PaperAccountDetail extends Omit<PaperAccountSummary, 'bets'> {
+  curve: PaperCurvePoint[]
+  bets: PaperBet[]
+}
+
+/** `GET /api/paper/missed`: UTC day → reason → count. Days with nothing are absent. */
+export type MissedByDay = Record<string, Record<string, number>>
+
 // --- job events (SSE) ---
 
 /** Each step event is sent when that step FINISHES; `saved` follows the last. */
