@@ -58,7 +58,7 @@ def test_account_has_curve_and_bets_and_404(tmp_path):
     client, store = _client(tmp_path)
     account = store.accounts()[0]
     body = client.get(f"/api/paper/accounts/{account.id}").json()
-    assert body["curve"] == [{"at": T0.isoformat(), "bankroll": 10_000}] and body["bets"] == []
+    assert body["curve"] == [{"at": T0.isoformat(), "bankroll": 10_000}] and body["paper_bets"] == [] and body["bets"] == 0
     assert client.get("/api/paper/accounts/999").status_code == 404
 
 

@@ -56,7 +56,7 @@ def paper_router(store: PaperStore) -> APIRouter:
         return {
             **_summary(r, strategies.get(found.strategy_id)),
             "curve": [{"at": at.isoformat(), "bankroll": b} for at, b in bankroll_curve(store, found)],
-            "bets": [_bet(b) for b in reversed(store.bets(account_id))],
+            "paper_bets": [_bet(b) for b in reversed(store.bets(account_id))],
         }
 
     @router.get("/missed")

@@ -377,13 +377,10 @@ export interface PaperBet {
   settled_at: string | null
 }
 
-/**
- * `GET /api/paper/accounts/{id}`. The list is also named `bets`, so it replaces the summary count.
- * The count is `bets` on the leaderboard; here it is the non-replay length of this list.
- */
-export interface PaperAccountDetail extends Omit<PaperAccountSummary, 'bets'> {
+/** `GET /api/paper/accounts/{id}`: the summary plus the Bankroll curve and every Paper Bet, newest first. */
+export interface PaperAccountDetail extends PaperAccountSummary {
   curve: PaperCurvePoint[]
-  bets: PaperBet[]
+  paper_bets: PaperBet[]
 }
 
 /** `GET /api/paper/missed`: UTC day → reason → count. Days with nothing are absent. */

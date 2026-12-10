@@ -69,7 +69,7 @@ export function PaperAccountPage() {
     )
   }
 
-  const counted = account.bets.filter((b) => !b.replay)
+  const counted = account.paper_bets.filter((b) => !b.replay)
   const open = counted.filter((b) => b.status === 'open').length
   const unsettled = account.curve.length <= 1
 
@@ -143,7 +143,7 @@ export function PaperAccountPage() {
         <BankrollChart points={account.curve} start={account.start} />
         {unsettled && (
           <p className="mt-3 max-w-[65ch] text-body-sm text-pretty text-fg-muted">
-            {account.bets.length === 0
+            {account.paper_bets.length === 0
               ? `The line stays on the ${formatInr(account.start)} start until a Paper Bet settles.`
               : 'Open Paper Bets are listed below. The line moves when one settles.'}
           </p>
@@ -174,11 +174,11 @@ export function PaperAccountPage() {
           <h2 id="paper-bets" className="text-body font-semibold tracking-tight">
             Paper Bets
           </h2>
-          {account.bets.length > 0 && (
-            <p className="text-caption text-fg-subtle tabular-nums">{formatCount(account.bets.length)} newest first</p>
+          {account.paper_bets.length > 0 && (
+            <p className="text-caption text-fg-subtle tabular-nums">{formatCount(account.paper_bets.length)} newest first</p>
           )}
         </div>
-        {account.bets.length === 0 ? (
+        {account.paper_bets.length === 0 ? (
           <div className="rounded-xl bg-surface ring-1 ring-line">
             <EmptyState title="No Paper Bets yet">
               This account places one when its Time Point finds a Price that qualifies. Until then the Bankroll stays at{' '}
@@ -208,14 +208,14 @@ export function PaperAccountPage() {
                   </tr>
                 </THead>
                 <TBody>
-                  {account.bets.map((bet, i) => (
+                  {account.paper_bets.map((bet, i) => (
                     <BetRows key={bet.id ?? `${bet.placed_at}-${i}`} bet={bet} />
                   ))}
                 </TBody>
               </Table>
             </div>
             <ul className="flex flex-col gap-2 md:hidden">
-              {account.bets.map((bet, i) => (
+              {account.paper_bets.map((bet, i) => (
                 <BetCard key={bet.id ?? `${bet.placed_at}-${i}`} bet={bet} />
               ))}
             </ul>
