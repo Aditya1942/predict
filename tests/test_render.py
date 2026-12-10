@@ -16,13 +16,14 @@ def data() -> dict:
 
 
 def draw(data: dict) -> str:
-    console = Console(record=True, width=120)
+    # height too: Rich 15 ignores an explicit width on a dumb terminal unless both are set.
+    console = Console(record=True, width=120, height=40)
     render(Prediction.model_validate(data), console)
     return console.export_text()
 
 
 def draw_history(docs: list[dict]) -> str:
-    console = Console(record=True, width=120)
+    console = Console(record=True, width=120, height=40)
     render_history([Prediction.model_validate(d) for d in docs], console)
     return console.export_text()
 

@@ -6,13 +6,14 @@ Free plan only. On matchday (Free sees today-2 .. today) one `/fixtures?date=<ki
 API-Football fixture id by fuzzy-matching both teams (cached forever), then `/predictions?fixture=<id>` (6 h, live).
 Match Result comes from `percent`; Total Goals gets only an over/under pick where `under_over` names or implies
 the Line. Every failure (no key, not matchday, no confident id match, out of credits, HTTP/JSON errors) is
-status "skipped" + one warning.
+status "skipped" + one warning. An optional `budget` charges each real call to priority "t60" and is a no-op
+when absent; a fresh cache hit is not charged again.
 """
 
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 
 from predict.find import Match, Team
 from predict.goals import LINES
@@ -45,8 +46,22 @@ class _Skip(Exception):
     """Why the Second Opinion is skipped; the message becomes the warning."""
 
 
+class _ApiBudget(Protocol):
+    """The paper day's call budget. Absent means Second Opinion does not count its calls."""
+
+    def try_spend(self, priority: str, endpoint: str, calls: int = 1) -> bool: ...
+
+    def note_requests_error(self) -> None: ...
+
+
 def second_opinion(
-    match: Match, now: datetime, *, http: CachedHttp, api_key: str, aliases: Aliases
+    match: Match,
+    now: datetime,
+    *,
+    http: CachedHttp,
+    api_key: str,
+    aliases: Aliases,
+    budget: _ApiBudget | None = None,
 ) -> SecondOpinionResult:
     """Never raises: every failure is status "skipped" + a warning."""
     fixture_id: int | None = None
@@ -58,9 +73,11 @@ def second_opinion(
         if not timedelta(0) <= today - kickoff_day <= timedelta(days=FREE_WINDOW_DAYS):
             raise _Skip(f"API-Football Free only reaches matchday; kickoff is {kickoff_day.isoformat()}")
         headers = {"x-apisports-key": api_key}
-        fixtures = _get(http, "fixtures", {"date": kickoff_day.isoformat()}, headers, ttl=FOREVER, live=False)
-        fixture_id = _find_fixture(match, fixtures, aliases)
-        body = _get(http, "predictions", {"fixture": fixture_id}, headers, ttl=OPINION_TTL, live=True)
+        fixtures = _get(
+            http, "fixtures", {"date": kickoff_day.isoformat()}, headers, ttl=FOREVER, live=False, budget=budget
+        )
+        fixture_id = find_fixture(match, fixtures, aliases)
+        body = _get(http, "predictions", {"fixture": fixture_id}, headers, ttl=OPINION_TTL, live=True, budget=budget)
         opinion = _opinion(body)
     except _Skip as exc:
         return _skipped(str(exc), fixture_id)
@@ -78,12 +95,39 @@ def _skipped(message: str, fixture_id: int | None) -> SecondOpinionResult:
     )
 
 
-def _get(http: CachedHttp, endpoint: str, params: dict, headers: dict, *, ttl: timedelta, live: bool) -> dict[str, Any]:
+def _get(
+    http: CachedHttp,
+    endpoint: str,
+    params: dict,
+    headers: dict,
+    *,
+    ttl: timedelta,
+    live: bool,
+    budget: _ApiBudget | None = None,
+) -> dict[str, Any]:
     """GET one endpoint; API-Football reports errors (credits, plan limits, bad key) in `errors` on HTTP 200.
-    Such a body is rejected by `_check_errors`, so CachedHttp never caches it."""
+    Such a body is rejected by `_check_errors`, so CachedHttp never caches it. `budget` is asked only when
+    this call will hit the network."""
+
+    def before_request() -> None:
+        if budget is not None and not budget.try_spend("t60", endpoint):
+            raise _Skip(f"API-Football {endpoint}: daily call budget refused")
+
+    def check(body: Any) -> None:
+        errors = body.get("errors") if isinstance(body, dict) else None
+        if budget is not None and isinstance(errors, dict) and "requests" in errors:
+            budget.note_requests_error()
+        _check_errors(body)
+
     try:
         return http.get_json(
-            BASE_URL + endpoint, ttl=ttl, params=params, headers=headers, live=live, check=_check_errors
+            BASE_URL + endpoint,
+            ttl=ttl,
+            params=params,
+            headers=headers,
+            live=live,
+            check=check,
+            before_request=before_request if budget is not None else None,
         )
     except SourceError as exc:
         if exc.detail.startswith(_API_ERROR):
@@ -104,7 +148,7 @@ def _check_errors(body: Any) -> None:
 # --- fixture id ---
 
 
-def _find_fixture(match: Match, fixtures: dict[str, Any], aliases: Aliases) -> int:
+def find_fixture(match: Match, fixtures: dict[str, Any], aliases: Aliases) -> int:
     """The fixture whose home and away both clearly match ours: the best pair score (the weaker side's) must
     reach SOURCE_ACCEPT and lead the runner-up by SOURCE_LEAD; failing the lead, the one accepted candidate
     kicking off at our time wins."""

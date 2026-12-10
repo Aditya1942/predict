@@ -1,0 +1,184 @@
+{
+  "get": "fixtures",
+  "parameters": {
+    "live": "all"
+  },
+  "errors": [],
+  "results": 2,
+  "paging": {
+    "current": 1,
+    "total": 1
+  },
+  "response": [
+    {
+      "fixture": {
+        "id": 1606576,
+        "referee": null,
+        "timezone": "UTC",
+        "date": "2026-12-10T15:30:00+00:00",
+        "timestamp": 1796916600,
+        "periods": {
+          "first": 1796916600,
+          "second": null
+        },
+        "venue": {
+          "id": null,
+          "name": null,
+          "city": null
+        },
+        "status": {
+          "long": "Halftime",
+          "short": "HT",
+          "elapsed": 45,
+          "extra": 4
+        }
+      },
+      "league": {
+        "id": 306,
+        "name": "Second Division",
+        "country": "Qatar",
+        "season": 2026,
+        "round": "Regular Season - 9"
+      },
+      "teams": {
+        "home": {
+          "id": 10954,
+          "name": "Qatar U23",
+          "winner": null
+        },
+        "away": {
+          "id": 11909,
+          "name": "Al Shamal II",
+          "winner": null
+        }
+      },
+      "goals": {
+        "home": 0,
+        "away": 0
+      },
+      "score": {
+        "halftime": {
+          "home": 0,
+          "away": 0
+        },
+        "fulltime": {
+          "home": null,
+          "away": null
+        },
+        "extratime": {
+          "home": null,
+          "away": null
+        },
+        "penalty": {
+          "home": null,
+          "away": null
+        }
+      },
+      "events": [
+        {
+          "time": {
+            "elapsed": 20,
+            "extra": null
+          },
+          "team": {
+            "id": 10954,
+            "name": "Qatar U23"
+          },
+          "type": "Card",
+          "detail": "Red Card"
+        }
+      ]
+    },
+    {
+      "fixture": {
+        "id": 1621414,
+        "referee": null,
+        "timezone": "UTC",
+        "date": "2026-12-10T16:00:00+00:00",
+        "timestamp": 1796918400,
+        "periods": {
+          "first": 1796918400,
+          "second": null
+        },
+        "venue": {
+          "id": 3407,
+          "name": "Green Stadium",
+          "city": "Nof-Hagalil"
+        },
+        "status": {
+          "long": "First Half",
+          "short": "1H",
+          "elapsed": 33,
+          "extra": null
+        }
+      },
+      "league": {
+        "id": 496,
+        "name": "Liga Alef",
+        "country": "Israel",
+        "season": 2026,
+        "round": "North - 13"
+      },
+      "teams": {
+        "home": {
+          "id": 4487,
+          "name": "Hapoel Nazareth Illit",
+          "winner": true
+        },
+        "away": {
+          "id": 22334,
+          "name": "Hapoel Ironi Arraba",
+          "winner": false
+        }
+      },
+      "goals": {
+        "home": 2,
+        "away": 0
+      },
+      "score": {
+        "halftime": {
+          "home": 2,
+          "away": 0
+        },
+        "fulltime": {
+          "home": null,
+          "away": null
+        },
+        "extratime": {
+          "home": null,
+          "away": null
+        },
+        "penalty": {
+          "home": null,
+          "away": null
+        }
+      },
+      "events": [
+        {
+          "time": {
+            "elapsed": 8,
+            "extra": null
+          },
+          "team": {
+            "id": 4487,
+            "name": "Hapoel Nazareth Illit"
+          },
+          "type": "Goal",
+          "detail": "Normal Goal"
+        },
+        {
+          "time": {
+            "elapsed": 31,
+            "extra": null
+          },
+          "team": {
+            "id": 4487,
+            "name": "Hapoel Nazareth Illit"
+          },
+          "type": "Goal",
+          "detail": "Normal Goal"
+        }
+      ]
+    }
+  ]
+}

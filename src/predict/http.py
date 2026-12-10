@@ -9,6 +9,7 @@ Every source takes one CachedHttp; tests swap the httpx transport for `MockTrans
 - Only successful, parseable bodies are cached; `check` (fetch_json/get_json) can reject a parsed body by raising
   SourceError (e.g. an API reporting errors on HTTP 200), which then counts as a source failure.
   Headers (API keys) are never part of the cache key.
+- `before_request` (fetch_json) runs only when a network call is about to be made. A fresh cache hit skips it.
 """
 
 import json
@@ -90,8 +91,27 @@ class CachedHttp:
         live: bool = False,
         stale_ok: bool = False,
         check: Callable[[Any], None] | None = None,
+        before_request: Callable[[], None] | None = None,
     ) -> Fetched[Any]:
-        return self._fetch(url, ttl, params, headers, min_interval, live, stale_ok, parse=json.loads, check=check)
+        return self._fetch(
+            url,
+            ttl,
+            params,
+            headers,
+            min_interval,
+            live,
+            stale_ok,
+            parse=json.loads,
+            check=check,
+            before_request=before_request,
+        )
+
+    def is_fresh(self, url: str, *, ttl: timedelta, params: dict | None = None, live: bool = False) -> bool:
+        """True when the next fetch of this URL would be served from a fresh cache entry."""
+        cached = self._cache.get(_cache_key(url, params))
+        if cached is None or (live and self._fresh):
+            return False
+        return self._now() - cached[1] < ttl
 
     def _fetch[T](
         self,
@@ -105,6 +125,7 @@ class CachedHttp:
         *,
         parse: Callable[[str], T],
         check: Callable[[T], None] | None = None,
+        before_request: Callable[[], None] | None = None,
     ) -> Fetched[T]:
         key = _cache_key(url, params)
         host = httpx.URL(url).host
@@ -117,6 +138,8 @@ class CachedHttp:
                 except SourceError:
                     pass  # e.g. cached by get_text, now read as JSON: refetch
         try:
+            if before_request is not None:
+                before_request()
             body = self._request(host, url, params, headers, min_interval)
             value = _parsed(host, body, parse)  # validate before caching a bad body
             if check is not None:
