@@ -47,8 +47,11 @@ class AccountReport:
         )
 
 
-def account_report(store: PaperStore, account: Account, *, include_replay: bool = False) -> AccountReport:
-    bets = [b for b in store.bets(account.id) if include_replay or not b.replay]
+def account_report(
+    store: PaperStore, account: Account, *, include_replay: bool = False, bets: list[Bet] | None = None
+) -> AccountReport:
+    """`bets`: the account's bets when already loaded (`report` loads every account's in one query)."""
+    bets = [b for b in (store.bets(account.id) if bets is None else bets) if include_replay or not b.replay]
     decided = [b for b in bets if b.status in ("won", "lost")]
     counts = Counter(b.status for b in bets)
     staked = sum(b.stake for b in decided)
@@ -78,7 +81,10 @@ def account_report(store: PaperStore, account: Account, *, include_replay: bool 
 
 def report(store: PaperStore, *, headline_only: bool = False, include_replay: bool = False) -> list[AccountReport]:
     accounts = [a for a in store.accounts() if not headline_only or a.headline]
-    return [account_report(store, a, include_replay=include_replay) for a in accounts]
+    by_account: dict[int, list[Bet]] = {}
+    for b in store.bets():
+        by_account.setdefault(b.account_id, []).append(b)
+    return [account_report(store, a, include_replay=include_replay, bets=by_account.get(a.id, [])) for a in accounts]
 
 
 def bankroll_curve(store: PaperStore, account: Account) -> list[tuple[datetime, int]]:

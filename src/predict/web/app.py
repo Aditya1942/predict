@@ -23,6 +23,7 @@ from predict import goals
 from predict.errors import Stop
 from predict.find import COMPETITIONS, AmbiguousTeam
 from predict.history import History
+from predict.paper.store import PaperStore
 from predict.prediction import Steps, run_prediction
 from predict.schema import MatchResultMarket, Prediction, TotalGoalsMarket
 from predict.upcoming import SyncReport, UpcomingMatch, UpcomingStore
@@ -46,6 +47,7 @@ class Services:
     sync: Callable[[], list[SyncReport]]  # the upcoming sync; may raise Stop
     rho: Callable[[str], float | None]  # Competition code -> cached ρ, for v1 documents' Scoreline Probabilities
     now: Callable[[], datetime] = field(default=lambda: datetime.now(UTC))
+    paper: PaperStore | None = None  # paper betting; None = no /api/paper routes
 
 
 def real_services() -> Services:
@@ -67,6 +69,7 @@ def real_services() -> Services:
         steps=lambda fresh: build(load_settings(), datetime.now(UTC), fresh=fresh).steps,
         sync=sync,
         rho=lambda code: cached_rho(PREDICT_HOME / "cache", code),
+        paper=PaperStore(PREDICT_HOME / "paper.db"),
     )
 
 
@@ -82,6 +85,10 @@ def create_app(services: Services, *, dist: Path | None = DIST) -> FastAPI:
     app = FastAPI(title="predict", docs_url="/api/docs", openapi_url="/api/openapi.json")
     app.add_middleware(CORSMiddleware, allow_origins=DEV_ORIGINS, allow_methods=["*"], allow_headers=["*"])
     jobs = Jobs()
+    if services.paper is not None:
+        from predict.web.paper_api import paper_router
+
+        app.include_router(paper_router(services.paper))
 
     # --- matches ---
 
