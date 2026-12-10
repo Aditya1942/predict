@@ -95,3 +95,85 @@ _Avoid_: External prediction, consensus
 **Conclusion**:
 The written summary that closes a Prediction: the three Markets, the Second Opinion, Team News and key stats, where they agree or disagree, and a Pick per Market. It never changes a probability.
 _Avoid_: Verdict, summary, analysis
+
+## Paper Betting
+
+**Paper Bet**:
+A pretend bet with no real money: one answer in one Market of one Match, at one Bookmaker Price, for one Stake. It is settled won, lost or void once the Match ends, unlike a Prediction, which is never scored.
+_Avoid_: Bet (alone), wager, tip
+
+**Strategy**:
+The fixed rules that decide when a Paper Bet is placed and how big it is: which Markets, the Selection Rule, the Time Point, the Odds Band, the Bet Limit, the Stake Rule and the Bust Rule.
+_Avoid_: System, rule set, account
+
+**Paper Account**:
+A pretend bankroll that follows exactly one Strategy, starting at ₹10,000. Two Paper Accounts may share a Strategy's selection and differ only in their Stake Rule.
+_Avoid_: Dummy account, user, wallet
+
+**Bankroll**:
+The money a Paper Account holds right now: its starting amount plus everything won, minus everything lost.
+_Avoid_: Balance, funds
+
+**Selection Rule**:
+The part of a Strategy that says which answer qualifies: a Threshold (the Prediction's probability is at least a set level) or an Edge minimum.
+_Avoid_: Filter, condition
+
+**Edge**:
+How much better a Paper Bet's odds are than its probability deserves: Prediction probability × Price − 1. Positive Edge means the price is too generous.
+_Avoid_: Value (alone), advantage
+
+**Time Point**:
+The moment a Strategy looks at a Match: 24 hours, 3 hours or 60 minutes before kick-off, or half-time, 60 or 75 minutes into play.
+_Avoid_: Slot, trigger time
+
+**Odds Band**:
+The range of Prices a Strategy will accept, e.g. 1.50–2.00.
+_Avoid_: Odds range, price filter
+
+**Bet Limit**:
+How many answers in one Market of one Match a Strategy may back: only the best one, or every answer that qualifies.
+_Avoid_: Max bets, exposure cap
+
+**Accumulator**:
+One Paper Bet made of several answers from different Matches, which wins only if every one of them wins; its Price is their Prices multiplied.
+_Avoid_: Acca, parlay, combo
+
+**Missed**:
+A Time Point at which a Strategy could not look (no Price, no Prediction, machine off), recorded instead of a Paper Bet and never filled in later.
+_Avoid_: Skipped, failed
+
+**Replay**:
+Running a Strategy over Prices and Predictions stored earlier, as if it had been live then. Replayed Paper Bets are never Headline evidence.
+_Avoid_: Backtest (that uses past seasons), simulation
+
+**Stake Rule**:
+How a Strategy sizes each Paper Bet: a flat amount, a share of the Bankroll, or a fraction of Kelly.
+_Avoid_: Bet size, money management
+
+**Bust Rule**:
+What a Paper Account does when its Bankroll can't cover the next Stake: stop for good, or keep betting with the Bankroll allowed to go negative.
+_Avoid_: Stop loss, ruin
+
+**Bookmaker**:
+A company that offers odds on a Match. A Paper Bet takes the price of one chosen Bookmaker, never the best across several.
+_Avoid_: Book, site, bookie
+
+**Price**:
+A Bookmaker's decimal odds for one answer at one moment; a winning Stake returns Stake × Price.
+_Avoid_: Odds (alone), rate
+
+**Price Age**:
+How old a Price was when a Paper Bet took it: the time since the Bookmaker's Price was last refreshed, not since it was fetched.
+_Avoid_: Staleness, lag
+
+**Closing Price**:
+Pinnacle's last Price for an answer before kick-off, used as the yardstick of a fair Price.
+_Avoid_: Closing line, final odds
+
+**CLV**:
+Closing Line Value: how much better a Paper Bet's Price was than the Closing Price. Steady positive CLV is the surest sign of a real Edge.
+_Avoid_: Beat the close
+
+**Headline Strategy**:
+One of the few Strategies named before the experiment starts whose results count as evidence; every other Strategy's results are only leads.
+_Avoid_: Main strategy, favourite
