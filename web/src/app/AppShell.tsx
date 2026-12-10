@@ -4,7 +4,7 @@ import { useTheme } from '../lib/theme'
 import { paths } from '../lib/paths'
 
 const navCls = ({ isActive }: { isActive: boolean }) =>
-  `relative inline-flex h-9 items-center rounded-lg px-3 text-body font-medium transition-colors duration-150 ${
+  `relative inline-flex h-9 shrink-0 items-center rounded-lg px-3 text-body font-medium transition-colors duration-150 ${
     isActive ? 'text-fg after:absolute after:inset-x-3 after:-bottom-[11px] after:h-0.5 after:rounded-full after:bg-accent' : 'text-fg-muted hover:bg-hover hover:text-fg'
   }`
 
@@ -15,16 +15,19 @@ export function AppShell() {
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-30 border-b border-line bg-canvas/85 backdrop-blur-md">
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 sm:gap-6 sm:px-6">
-          <NavLink to={paths.matches()} className="flex items-center gap-2 pe-2 text-title font-semibold tracking-tight">
+          <NavLink to={paths.matches()} className="flex shrink-0 items-center gap-2 pe-2 text-title font-semibold tracking-tight">
             <Logo />
             <span>predict</span>
           </NavLink>
-          <nav className="flex items-center gap-1" aria-label="Main">
+          <nav className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto no-scrollbar" aria-label="Main">
             <NavLink to={paths.matches()} end className={navCls}>
               Matches
             </NavLink>
             <NavLink to={paths.history()} className={navCls}>
               History
+            </NavLink>
+            <NavLink to={paths.paper()} className={navCls}>
+              Paper
             </NavLink>
           </nav>
           <button

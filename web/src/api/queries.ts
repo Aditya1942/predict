@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
-import type { PredictionsParams } from './types'
+import type { PaperAccountsParams, PredictionsParams } from './types'
 
 /** Query keys. Invalidate `['matches']` / `['predictions']` prefixes after a run or a sync. */
 export const queryKeys = {
@@ -9,6 +9,9 @@ export const queryKeys = {
   predictions: (params: object) => ['predictions', 'list', params] as const,
   prediction: (id: number | string) => ['predictions', 'one', String(id)] as const,
   teamPredictions: (name: string) => ['predictions', 'team', name] as const,
+  paperAccounts: (params: object) => ['paper', 'accounts', params] as const,
+  paperAccount: (id: number | string) => ['paper', 'account', String(id)] as const,
+  paperMissed: (days: number) => ['paper', 'missed', days] as const,
 }
 
 export function useMatches(from: string, to: string, competition?: string) {
@@ -45,6 +48,29 @@ export function useTeamPredictions(name: string | undefined) {
     queryKey: queryKeys.teamPredictions(name ?? ''),
     queryFn: () => api.teamPredictions(name!),
     enabled: !!name,
+  })
+}
+
+export function usePaperAccounts(params: PaperAccountsParams) {
+  return useQuery({
+    queryKey: queryKeys.paperAccounts(params),
+    queryFn: () => api.paperAccounts(params),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function usePaperAccount(id: string | undefined) {
+  return useQuery({
+    queryKey: queryKeys.paperAccount(id ?? ''),
+    queryFn: () => api.paperAccount(id!),
+    enabled: !!id,
+  })
+}
+
+export function usePaperMissed(days = 7) {
+  return useQuery({
+    queryKey: queryKeys.paperMissed(days),
+    queryFn: () => api.paperMissed(days),
   })
 }
 
