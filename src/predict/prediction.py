@@ -162,8 +162,9 @@ class App:
     resolve_team: Callable[[str, find.Chooser | None], find.Team]
 
 
-def build(settings: Settings, now: datetime, *, fresh: bool = False) -> App:
-    """Wire the real adapters. `now` is the run's clock (fixed for the run)."""
+def build(settings: Settings, now: datetime, *, fresh: bool = False, budget: object | None = None) -> App:
+    """Wire the real adapters. `now` is the run's clock (fixed for the run). `budget`: paper betting's API-Football
+    call budget, so Second Opinion's calls count against the day (None: not counted)."""
     client = httpx.Client(timeout=HTTP_TIMEOUT, follow_redirects=True)
     http = CachedHttp(client, db_path=settings.cache_dir / "http.db", now=lambda: now, fresh=fresh)
     claude = SdkClaude(settings.claude_model)
@@ -187,7 +188,11 @@ def build(settings: Settings, now: datetime, *, fresh: bool = False) -> App:
             obscura_path=settings.obscura_path,
         ),
         second_opinion=partial(
-            second_opinion.second_opinion, http=http, api_key=settings.api_football_key, aliases=aliases
+            second_opinion.second_opinion,
+            http=http,
+            api_key=settings.api_football_key,
+            aliases=aliases,
+            budget=budget,  # type: ignore[arg-type]
         ),
         conclusion=partial(conclusion_mod.conclusion, claude=claude),
         save=history.save,

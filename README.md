@@ -64,6 +64,23 @@ Needs the Setup above (keys, Claude login; Kev optional).
 - Predictions made in the app and from the terminal share the same Prediction History (`~/.predict/history.db`).
 - [Web app spec](docs/specs/2026-12-09-web-app.md)
 
+## Paper betting
+
+A one-month experiment: about 9,000 pretend Paper Accounts, each following one Strategy, bet on every Match using
+API-Football's free odds. No real money and no bookmaker accounts. The aim is to find out whether any Strategy
+has a real Edge. [Spec](docs/specs/2026-12-10-paper-betting.md)
+
+1. Needs `API_FOOTBALL_KEY` in `~/.predict/.env` (free plan) and Matches loaded (`uv run predict upcoming sync`).
+2. `uv run predict paper seed` creates the Paper Accounts (₹10,000 each). Running it again only adds new ones.
+3. `scripts/paper-launchd.sh install` runs the daemon (`predict paper run`) in the background and restarts it if
+   it stops. Keep the Mac awake: Time Points missed while it sleeps are recorded as Missed.
+4. `uv run predict paper report --headline` shows the 10 Headline Strategies against the pass mark. The web app's
+   **Paper** page shows every Paper Account.
+5. `uv run predict paper tick` runs one pass and exits (handy for a dry run). `predict paper replay --strategy ID`
+   runs a new Strategy over stored odds; Replay results never count as evidence.
+
+Data lives in `~/.predict/paper.db`, logs in `~/.predict/paper.log`.
+
 ## Development
 
 ```sh
