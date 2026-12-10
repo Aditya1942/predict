@@ -1,0 +1,176 @@
+{
+  "get": "odds/live",
+  "parameters": [],
+  "errors": [],
+  "results": 2,
+  "paging": {
+    "current": 1,
+    "total": 1
+  },
+  "response": [
+    {
+      "fixture": {
+        "id": 1621414,
+        "status": {
+          "long": "First Half",
+          "elapsed": 32,
+          "seconds": "31:35"
+        }
+      },
+      "teams": {
+        "home": {
+          "id": 4487,
+          "goals": 2
+        },
+        "away": {
+          "id": 22334,
+          "goals": 0
+        }
+      },
+      "status": {
+        "stopped": false,
+        "blocked": false,
+        "finished": false
+      },
+      "update": "2026-12-10T16:31:19+00:00",
+      "odds": [
+        {
+          "id": 25,
+          "name": "Match Goals",
+          "values": [
+            {
+              "value": "Over",
+              "odd": "1.01",
+              "handicap": "2.5",
+              "main": null,
+              "suspended": false
+            },
+            {
+              "value": "Under",
+              "odd": "15",
+              "handicap": "2.5",
+              "main": null,
+              "suspended": false
+            }
+          ]
+        },
+        {
+          "id": 59,
+          "name": "Fulltime Result",
+          "values": [
+            {
+              "value": "Home",
+              "odd": "1.002",
+              "handicap": null,
+              "main": null,
+              "suspended": false
+            },
+            {
+              "value": "Draw",
+              "odd": "51",
+              "handicap": null,
+              "main": null,
+              "suspended": false
+            },
+            {
+              "value": "Away",
+              "odd": "51",
+              "handicap": null,
+              "main": null,
+              "suspended": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "fixture": {
+        "id": 1655335,
+        "status": {
+          "long": "First Half",
+          "elapsed": 30,
+          "seconds": "30:27"
+        }
+      },
+      "teams": {
+        "home": {
+          "id": 16144,
+          "goals": 1
+        },
+        "away": {
+          "id": 16151,
+          "goals": 0
+        }
+      },
+      "status": {
+        "stopped": false,
+        "blocked": false,
+        "finished": false
+      },
+      "update": "2026-12-10T16:31:29+00:00",
+      "odds": [
+        {
+          "id": 25,
+          "name": "Match Goals",
+          "values": [
+            {
+              "value": "Over",
+              "odd": "1.083",
+              "handicap": "1.5",
+              "main": null,
+              "suspended": false
+            },
+            {
+              "value": "Under",
+              "odd": "7",
+              "handicap": "1.5",
+              "main": null,
+              "suspended": false
+            },
+            {
+              "value": "Over",
+              "odd": "1.444",
+              "handicap": "2.5",
+              "main": null,
+              "suspended": false
+            },
+            {
+              "value": "Under",
+              "odd": "2.625",
+              "handicap": "2.5",
+              "main": null,
+              "suspended": false
+            }
+          ]
+        },
+        {
+          "id": 59,
+          "name": "Fulltime Result",
+          "values": [
+            {
+              "value": "Home",
+              "odd": "1.571",
+              "handicap": null,
+              "main": null,
+              "suspended": false
+            },
+            {
+              "value": "Draw",
+              "odd": "3.75",
+              "handicap": null,
+              "main": null,
+              "suspended": false
+            },
+            {
+              "value": "Away",
+              "odd": "4.5",
+              "handicap": null,
+              "main": null,
+              "suspended": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

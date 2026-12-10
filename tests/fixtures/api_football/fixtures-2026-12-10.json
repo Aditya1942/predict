@@ -1,0 +1,274 @@
+{
+  "get": "fixtures",
+  "parameters": {
+    "date": "2026-12-10"
+  },
+  "errors": [],
+  "results": 4,
+  "paging": {
+    "current": 1,
+    "total": 1
+  },
+  "response": [
+    {
+      "fixture": {
+        "id": 1564455,
+        "referee": null,
+        "timezone": "UTC",
+        "date": "2026-12-10T20:00:00+00:00",
+        "timestamp": 1796932800,
+        "periods": {
+          "first": null,
+          "second": null
+        },
+        "venue": {
+          "id": 547,
+          "name": "King Power Stadium",
+          "city": "Leicester"
+        },
+        "status": {
+          "long": "Not Started",
+          "short": "NS",
+          "elapsed": null,
+          "extra": null
+        }
+      },
+      "league": {
+        "id": 41,
+        "name": "League One",
+        "country": "England",
+        "season": 2026,
+        "round": "Regular Season - 19"
+      },
+      "teams": {
+        "home": {
+          "id": 46,
+          "name": "Leicester",
+          "winner": null
+        },
+        "away": {
+          "id": 74,
+          "name": "Sheffield Wednesday",
+          "winner": null
+        }
+      },
+      "goals": {
+        "home": null,
+        "away": null
+      },
+      "score": {
+        "halftime": {
+          "home": null,
+          "away": null
+        },
+        "fulltime": {
+          "home": null,
+          "away": null
+        },
+        "extratime": {
+          "home": null,
+          "away": null
+        },
+        "penalty": {
+          "home": null,
+          "away": null
+        }
+      }
+    },
+    {
+      "fixture": {
+        "id": 1636271,
+        "referee": "Jasper Vergoote",
+        "timezone": "UTC",
+        "date": "2026-12-10T17:45:00+00:00",
+        "timestamp": 1796924700,
+        "periods": {
+          "first": null,
+          "second": null
+        },
+        "venue": {
+          "id": 1249,
+          "name": "Stadion Miejski w Bia\u0142ymstoku",
+          "city": "Bialystok"
+        },
+        "status": {
+          "long": "Not Started",
+          "short": "NS",
+          "elapsed": null,
+          "extra": null
+        }
+      },
+      "league": {
+        "id": 3,
+        "name": "UEFA Europa League",
+        "country": "World",
+        "season": 2026,
+        "round": "League Stage - 6"
+      },
+      "teams": {
+        "home": {
+          "id": 336,
+          "name": "Jagiellonia",
+          "winner": null
+        },
+        "away": {
+          "id": 52,
+          "name": "Crystal Palace",
+          "winner": null
+        }
+      },
+      "goals": {
+        "home": null,
+        "away": null
+      },
+      "score": {
+        "halftime": {
+          "home": null,
+          "away": null
+        },
+        "fulltime": {
+          "home": null,
+          "away": null
+        },
+        "extratime": {
+          "home": null,
+          "away": null
+        },
+        "penalty": {
+          "home": null,
+          "away": null
+        }
+      }
+    },
+    {
+      "fixture": {
+        "id": 1651876,
+        "referee": null,
+        "timezone": "UTC",
+        "date": "2026-12-10T13:00:00+00:00",
+        "timestamp": 1796907600,
+        "periods": {
+          "first": 1796907600,
+          "second": 1796911200
+        },
+        "venue": {
+          "id": 3216,
+          "name": "Markaziy Stadium",
+          "city": "Namangan"
+        },
+        "status": {
+          "long": "Match Finished",
+          "short": "PEN",
+          "elapsed": 120,
+          "extra": null
+        }
+      },
+      "league": {
+        "id": 802,
+        "name": "Cup",
+        "country": "Uzbekistan",
+        "season": 2026,
+        "round": "Final"
+      },
+      "teams": {
+        "home": {
+          "id": 4216,
+          "name": "Navbahor",
+          "winner": false
+        },
+        "away": {
+          "id": 3695,
+          "name": "Lokomotiv",
+          "winner": true
+        }
+      },
+      "goals": {
+        "home": 0,
+        "away": 0
+      },
+      "score": {
+        "halftime": {
+          "home": 0,
+          "away": 0
+        },
+        "fulltime": {
+          "home": 0,
+          "away": 0
+        },
+        "extratime": {
+          "home": 0,
+          "away": 0
+        },
+        "penalty": {
+          "home": 0,
+          "away": 2
+        }
+      }
+    },
+    {
+      "fixture": {
+        "id": 1653979,
+        "referee": "Diego Ulloa Angulo",
+        "timezone": "UTC",
+        "date": "2026-12-10T00:30:00+00:00",
+        "timestamp": 1796862600,
+        "periods": {
+          "first": 1796862600,
+          "second": 1796866200
+        },
+        "venue": {
+          "id": 380,
+          "name": "Estadio Atanasio Girardot",
+          "city": "Medellin"
+        },
+        "status": {
+          "long": "Match Finished",
+          "short": "FT",
+          "elapsed": 90,
+          "extra": null
+        }
+      },
+      "league": {
+        "id": 239,
+        "name": "Primera A",
+        "country": "Colombia",
+        "season": 2026,
+        "round": "Clausura - Quadrangular - 6"
+      },
+      "teams": {
+        "home": {
+          "id": 1137,
+          "name": "Atletico Nacional",
+          "winner": null
+        },
+        "away": {
+          "id": 1136,
+          "name": "Once Caldas",
+          "winner": null
+        }
+      },
+      "goals": {
+        "home": 2,
+        "away": 2
+      },
+      "score": {
+        "halftime": {
+          "home": 0,
+          "away": 0
+        },
+        "fulltime": {
+          "home": 2,
+          "away": 2
+        },
+        "extratime": {
+          "home": null,
+          "away": null
+        },
+        "penalty": {
+          "home": null,
+          "away": null
+        }
+      }
+    }
+  ]
+}
