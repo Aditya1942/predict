@@ -70,16 +70,43 @@ A one-month experiment: about 9,000 pretend Paper Accounts, each following one S
 API-Football's free odds. No real money and no bookmaker accounts. The aim is to find out whether any Strategy
 has a real Edge. [Spec](docs/specs/2026-12-10-paper-betting.md)
 
-1. Needs `API_FOOTBALL_KEY` in `~/.predict/.env` (free plan) and Matches loaded (`uv run predict upcoming sync`).
-2. `uv run predict paper seed` creates the Paper Accounts (₹10,000 each). Running it again only adds new ones.
-3. `scripts/paper-launchd.sh install` runs the daemon (`predict paper run`) in the background and restarts it if
-   it stops. Keep the Mac awake: Time Points missed while it sleeps are recorded as Missed.
-4. `uv run predict paper report --headline` shows the 10 Headline Strategies against the pass mark. The web app's
-   **Paper** page shows every Paper Account.
-5. `uv run predict paper tick` runs one pass and exits (handy for a dry run). `predict paper replay --strategy ID`
-   runs a new Strategy over stored odds; Replay results never count as evidence.
+### First time
 
-Data lives in `~/.predict/paper.db`, logs in `~/.predict/paper.log`.
+1. Put `API_FOOTBALL_KEY` (free plan) in `~/.predict/.env`.
+2. Load Matches: `uv run predict upcoming sync`.
+3. Create the Paper Accounts (₹10,000 each): `uv run predict paper seed`. Running it again only adds new ones.
+4. Optional dry run: `uv run predict paper tick` runs one pass and exits.
+
+### Start and stop betting
+
+The daemon (`predict paper run`) loads Matches each day, takes odds at each Time Point, places Paper Bets and
+settles them. It runs as a launchd agent, starts at login and restarts if it stops.
+
+- Start: `scripts/paper-launchd.sh install`
+- Check it is running: `scripts/paper-launchd.sh status`
+- Stop: `scripts/paper-launchd.sh uninstall`
+- Run it in this terminal instead (stop with Ctrl-C): `uv run predict paper run`
+
+Keep the Mac awake. A Time Point that passes while it sleeps is recorded as Missed. Matches kick off in the
+European evening, so the in-play Time Points fall late at night in India. Plug in and run
+`sudo pmset -c sleep 0`, or keep `caffeinate -is` open in a terminal. On battery, closing the lid still puts the
+Mac to sleep.
+
+### See the results
+
+- Terminal: `uv run predict paper report --headline` shows the 10 Headline Strategies against the pass mark.
+- Browser: `cd web && npm run build` once, then `uv run predict serve` and open http://127.0.0.1:8765/paper
+  for every Paper Account. Stop the server with Ctrl-C. Betting carries on without it.
+- `uv run predict paper settle` settles finished Matches now instead of waiting for the daemon.
+
+### Other
+
+- `uv run predict paper replay --strategy ID` runs a new Strategy over stored odds. Replay results never count
+  as evidence.
+- Data lives in `~/.predict/paper.db` and logs in `~/.predict/paper.log`. To start over, stop the daemon, delete
+  `paper.db`, then seed again.
+- The free plan allows 100 API-Football requests a day. Predictions made in the web app or the terminal use the
+  same allowance, but the daemon does not count them.
 
 ## Development
 
