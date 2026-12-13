@@ -7,6 +7,7 @@ predict upcoming sync [--since YYYY-MM-DD] [--competition CODE ...]
 predict serve [--port 8765]
 predict upcoming [list] [--since YYYY-MM-DD] [--days N] [--competition CODE] [--json]
 predict paper seed|run|tick|settle|replay|report   (paper betting; see predict/paper/cli.py)
+predict db import-sqlite [--home ~/.predict]        (one-shot copy of the old SQLite records into Postgres)
 """
 
 import argparse
@@ -33,6 +34,10 @@ def main(argv: list[str] | None = None) -> int:
         from predict.paper.cli import main as paper_main
 
         return paper_main(args[1:])
+    if args[:1] == ["db"]:
+        from predict.db_import import main as db_main
+
+        return db_main(args[1:])
     if args[:1] == ["upcoming"]:
         from predict.upcoming_cli import upcoming
 

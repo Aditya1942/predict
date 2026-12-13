@@ -32,7 +32,8 @@ Create `~/.predict/.env`:
 mkdir -p ~/.predict
 cat > ~/.predict/.env <<'EOF'
 FOOTBALL_DATA_ORG_TOKEN=your-token
-ODDS_API_KEY=your-key
+API_FOOTBALL_KEY=your-key
+DATABASE_URL=postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres
 EOF
 ```
 
@@ -176,7 +177,8 @@ If one fails, the error message names the source. For example, `understat: no Un
 
 ## 8. Where things live
 
-- `~/.predict/predict.db`: SQLite holding the cache, News Dossiers, odds snapshots, your Predictions and Results. Delete it to start fresh; **this erases your record**.
+- Supabase Postgres (`DATABASE_URL` in `~/.predict/.env`): Prediction History, Upcoming Matches and paper betting. Schema in `supabase/migrations/`. See README → Database.
+- `~/.predict/cache/`: HTTP cache, fits and Team News. Delete it to start fresh; your records are unaffected.
 - `src/predict/params.py`: every model constant.
 - `src/predict/data/aliases.toml`: nicknames and per-source team-name fixes.
 - `GLOSSARY.md`: what each term means.

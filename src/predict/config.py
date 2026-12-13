@@ -33,6 +33,20 @@ class Settings(BaseSettings):
         return PREDICT_HOME / "cache"
 
 
+class _DatabaseSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=ENV_FILES, env_file_encoding="utf-8", extra="ignore")
+
+    database_url: str = Field(validation_alias="DATABASE_URL")
+
+
+def load_database_url() -> str:
+    """DATABASE_URL alone, for commands that need the database but no API keys."""
+    try:
+        return _DatabaseSettings().database_url
+    except ValidationError as exc:
+        raise Stop("missing config: DATABASE_URL (set it in ~/.predict/.env)") from exc
+
+
 def load_settings() -> Settings:
     """Settings, or a Stop naming the missing keys."""
     try:

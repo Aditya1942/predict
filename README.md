@@ -43,7 +43,8 @@ uv run predict history 1 [--json]                 # redraw one stored Prediction
 
 - A full Prediction takes about 1 minute (mostly Claude). The first run takes ~2 minutes more while it caches
   team lists and UEFA results.
-- Caches live in `~/.predict/cache/`; delete it for a full reset. History is `~/.predict/history.db`.
+- Caches live in `~/.predict/cache/`; delete it for a full reset. Records (Prediction History, Upcoming Matches,
+  paper betting) live in the Supabase Postgres database named by `DATABASE_URL`; see [Database](#database).
 - If a team name is ambiguous the terminal asks; under `--json` it stops with the candidates.
 
 ## Web app
@@ -61,7 +62,7 @@ Needs the Setup above (keys, Claude login; Kev optional).
 4. `uv run predict serve --port 9000` changes the port. It only listens on 127.0.0.1.
 
 - A Predict click takes about 1 minute; the row shows each step live, then opens the Prediction.
-- Predictions made in the app and from the terminal share the same Prediction History (`~/.predict/history.db`).
+- Predictions made in the app and from the terminal share the same Prediction History (the `predictions` table).
 - [Web app spec](docs/specs/2026-12-09-web-app.md)
 
 ## Paper betting
@@ -103,8 +104,8 @@ Mac to sleep.
 
 - `uv run predict paper replay --strategy ID` runs a new Strategy over stored odds. Replay results never count
   as evidence.
-- Data lives in `~/.predict/paper.db` and logs in `~/.predict/paper.log`. To start over, stop the daemon, delete
-  `paper.db`, then seed again.
+- Data lives in the database (`paper_*`, `odds_snapshots`, `model_snapshots`, `tp_runs`, `missed`, `api_calls`
+  tables); logs in `~/.predict/paper.log`. To start over, stop the daemon, empty those tables, then seed again.
 - The free plan allows 100 API-Football requests a day. Predictions made in the web app or the terminal use the
   same allowance, but the daemon does not count them.
 
@@ -122,3 +123,19 @@ uv run ruff check
 - [GLOSSARY.md](GLOSSARY.md): the terms used here (Match, Market, Pick, News Factor, ...)
 - [ADR 0001](docs/adr/0001-stats-model-sets-probabilities-ai-only-adjusts.md): the stats model sets the %; AI only adjusts
 - v1 lives at commit `a844373` (branch `archive/v1` was deleted)
+
+## Database
+
+All records live in one Postgres database on Supabase ([ADR 0002](docs/adr/0002-supabase-postgres-for-records.md)).
+Caches stay on disk under `~/.predict/cache/`.
+
+1. Put the **Session pooler** URI in `~/.predict/.env` (Supabase dashboard → Connect → Session pooler, port 5432;
+   the direct connection is IPv6-only):
+   `DATABASE_URL=postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres`
+   (no `[ ]` around the password; URL-encode `@ : / # ?` in it).
+2. Schema: `supabase/migrations/`. Apply new files with the Supabase CLI (`supabase db push`) or the Supabase MCP
+   server. The app never creates tables itself.
+3. Moving old local data, once, into an empty database: stop the daemon, then `uv run predict db import-sqlite`
+   (reads `~/.predict/history.db`, `upcoming.db`, `paper.db`; ids are kept).
+4. Tests need no Supabase: they start a throwaway local Postgres 17 (`brew install postgresql@17`), or use
+   `PREDICT_TEST_DATABASE_URL` if set.

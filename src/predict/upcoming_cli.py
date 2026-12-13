@@ -44,7 +44,9 @@ def upcoming(argv: list[str]) -> int:
         except ValidationError as exc:
             missing = ", ".join(str(e["loc"][0]).upper() for e in exc.errors())
             raise Stop(f"missing config: {missing} (set it in ~/.predict/.env)") from exc
-        store = UpcomingStore(settings.home / "upcoming.db")
+        from predict.db import shared_database
+
+        store = UpcomingStore(shared_database())
         if args.action == "sync":
             return _sync(store, settings, since, now, args.competition or list(FEEDS), err)
     except Stop as exc:

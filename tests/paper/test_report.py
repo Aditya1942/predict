@@ -31,8 +31,8 @@ def _place(store, account_id, n, *, stake, price, status, payout, closing, age_s
         )
 
 
-def test_account_report_totals_roi_drawdown_clv_and_price_age(tmp_path):
-    store = PaperStore(tmp_path / "paper.db")
+def test_account_report_totals_roi_drawdown_clv_and_price_age(tmp_path, db):
+    store = PaperStore(db)
     store.seed([HEADLINE[1]], now=T0)
     [acc] = store.accounts()
     _place(store, acc.id, 1, stake=200, price=2.0, status="won", payout=400, closing=1.8, age_s=1800)  # +200

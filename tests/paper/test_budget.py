@@ -25,10 +25,10 @@ _ARSENAL_REAL = Match(
 )
 
 
-def test_t24_refused_when_only_reserved_headroom_remains_but_live_is_allowed(tmp_path):
+def test_t24_refused_when_only_reserved_headroom_remains_but_live_is_allowed(tmp_path, db):
     # Free plan is 100 calls. Reserves held for the rest of the UTC day: live 30, t60 40, results 6.
     # 23 calls spent leaves 77, so one t24 call still leaves the 76 reserved. The next t24 call does not.
-    budget = Budget(tmp_path / "paper.db", now=lambda: NOW)
+    budget = Budget(db, now=lambda: NOW)
     assert budget.try_spend("live", "odds/live", calls=23)
     assert budget.try_spend("t24", "odds") is True
     assert budget.try_spend("t24", "fixtures") is False
@@ -37,18 +37,18 @@ def test_t24_refused_when_only_reserved_headroom_remains_but_live_is_allowed(tmp
     assert budget.used(NOW.date()) == 25
 
 
-def test_t60_stops_at_the_live_reserve(tmp_path):
+def test_t60_stops_at_the_live_reserve(tmp_path, db):
     # 70 spent leaves exactly the 30-call live reserve. t60 may not take it; live may.
-    budget = Budget(tmp_path / "paper.db", now=lambda: NOW)
+    budget = Budget(db, now=lambda: NOW)
     assert budget.try_spend("live", "fixtures", calls=70)
     assert budget.try_spend("t60", "predictions") is False
     assert budget.try_spend("live", "odds/live") is True
     assert budget.used(NOW.date()) == 71
 
 
-def test_used_resets_when_the_utc_day_rolls(tmp_path):
+def test_used_resets_when_the_utc_day_rolls(tmp_path, db):
     clock = [NOW]
-    budget = Budget(tmp_path / "paper.db", now=lambda: clock[0])
+    budget = Budget(db, now=lambda: clock[0])
     assert budget.try_spend("t24", "odds") is True
     clock[0] = datetime(2026, 12, 11, 0, 5, tzinfo=UTC)
     assert budget.used(NOW.date()) == 1
@@ -57,8 +57,8 @@ def test_used_resets_when_the_utc_day_rolls(tmp_path):
     assert budget.used(clock[0].date()) == 1
 
 
-def test_requests_error_uses_up_the_day(tmp_path):
-    budget = Budget(tmp_path / "paper.db", now=lambda: NOW)
+def test_requests_error_uses_up_the_day(tmp_path, db):
+    budget = Budget(db, now=lambda: NOW)
     assert budget.try_spend("t60", "predictions") is True
     budget.note_requests_error()
     assert budget.used(NOW.date()) == 100
@@ -83,14 +83,14 @@ class _OpinionFeed:
         return httpx.Response(200, text=self.bodies[request.url.path.rsplit("/", 1)[-1]])
 
 
-def test_second_opinion_charges_t60_and_a_missing_budget_is_a_no_op(tmp_path):
+def test_second_opinion_charges_t60_and_a_missing_budget_is_a_no_op(tmp_path, db):
     plain = _OpinionFeed(tmp_path / "plain.db")
     plain_result = second_opinion(_ARSENAL_REAL, _MATCHDAY, http=plain.http(), api_key="test-key", aliases=Aliases())
     assert plain_result.opinion.status == "ok"
 
     feed = _OpinionFeed(tmp_path / "http.db")
     http = feed.http()
-    budget = Budget(tmp_path / "paper.db", now=lambda: _MATCHDAY)
+    budget = Budget(db, now=lambda: _MATCHDAY)
     # 24 calls already spent leaves exactly the 76 held for live, t60 and results. t24 could not take
     # another call; t60 still can. Both of Second Opinion's calls have to land on t60.
     assert budget.try_spend("live", "odds/live", calls=24)
@@ -106,9 +106,9 @@ def test_second_opinion_charges_t60_and_a_missing_budget_is_a_no_op(tmp_path):
     assert len(feed.requests) == 2
 
 
-def test_second_opinion_skips_without_calling_when_t60_cannot_spend(tmp_path):
+def test_second_opinion_skips_without_calling_when_t60_cannot_spend(tmp_path, db):
     feed = _OpinionFeed(tmp_path / "http.db")
-    budget = Budget(tmp_path / "paper.db", now=lambda: _MATCHDAY, limit=30)  # the whole day is the live reserve
+    budget = Budget(db, now=lambda: _MATCHDAY, limit=30)  # the whole day is the live reserve
     result = second_opinion(
         _ARSENAL_REAL, _MATCHDAY, http=feed.http(), api_key="test-key", aliases=Aliases(), budget=budget
     )
@@ -118,13 +118,13 @@ def test_second_opinion_skips_without_calling_when_t60_cannot_spend(tmp_path):
     assert feed.requests == []
 
 
-def test_second_opinion_requests_error_uses_up_the_day(tmp_path):
+def test_second_opinion_requests_error_uses_up_the_day(tmp_path, db):
     feed = _OpinionFeed(tmp_path / "http.db")
     feed.bodies["predictions"] = (
         '{"get":"predictions","parameters":{},"errors":{"requests":"You have reached the request limit for the day"},'
         '"results":0,"response":[]}'
     )
-    budget = Budget(tmp_path / "paper.db", now=lambda: _MATCHDAY)
+    budget = Budget(db, now=lambda: _MATCHDAY)
     result = second_opinion(
         _ARSENAL_REAL, _MATCHDAY, http=feed.http(), api_key="test-key", aliases=Aliases(), budget=budget
     )

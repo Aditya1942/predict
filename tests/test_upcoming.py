@@ -51,8 +51,8 @@ def test_bad_feed_stops():
         parse_feed("<html>Just a moment...</html>", "PL", SINCE)
 
 
-def test_sync_maps_names_upserts_and_removes_vanished(tmp_path):
-    store = UpcomingStore(tmp_path / "u.db")
+def test_sync_maps_names_upserts_and_removes_vanished(tmp_path, db):
+    store = UpcomingStore(db)
     bodies = {
         FEED_URL.format(slug=FEEDS["PL"]): feed(
             row(1, "2026-12-12 15:00:00Z", home="Spurs"), row(2, "2026-12-13 15:00:00Z")
@@ -75,8 +75,8 @@ def test_sync_maps_names_upserts_and_removes_vanished(tmp_path):
     assert [(m.source_match_id, m.kickoff.day) for m in rows] == [("1", 14)]
 
 
-def test_unmapped_names_reported_and_stored_null(tmp_path):
-    store = UpcomingStore(tmp_path / "u.db")
+def test_unmapped_names_reported_and_stored_null(tmp_path, db):
+    store = UpcomingStore(db)
     url = FEED_URL.format(slug=FEEDS["FL1"])
     (report,) = sync(
         store, fetch={url: feed(row(1, "2026-12-12 15:00:00Z", home="Havre AC", away="Lens"))}.__getitem__,

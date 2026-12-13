@@ -52,11 +52,13 @@ class Services:
 
 def real_services() -> Services:
     from predict.config import PREDICT_HOME, load_settings
+    from predict.db import shared_database
     from predict.prediction import build
     from predict.stats import cached_rho
     from predict.upcoming_cli import default_since, run_sync
 
-    upcoming = UpcomingStore(PREDICT_HOME / "upcoming.db")
+    db = shared_database()
+    upcoming = UpcomingStore(db)
 
     def sync() -> list[SyncReport]:
         settings = load_settings()
@@ -64,12 +66,12 @@ def real_services() -> Services:
         return run_sync(upcoming, settings, default_since(now), now, list(COMPETITIONS))
 
     return Services(
-        history=History(PREDICT_HOME / "history.db"),
+        history=History(db),
         upcoming=upcoming,
         steps=lambda fresh: build(load_settings(), datetime.now(UTC), fresh=fresh).steps,
         sync=sync,
         rho=lambda code: cached_rho(PREDICT_HOME / "cache", code),
-        paper=PaperStore(PREDICT_HOME / "paper.db"),
+        paper=PaperStore(db),
     )
 
 

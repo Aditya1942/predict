@@ -21,9 +21,9 @@ SAMPLE = Path(__file__).parent / "fixtures" / "prediction-v1.json"  # Arsenal FC
 
 
 class Fake:
-    def __init__(self, tmp_path: Path) -> None:
-        self.history = History(tmp_path / "history.db")
-        self.upcoming = UpcomingStore(tmp_path / "upcoming.db")
+    def __init__(self, db) -> None:
+        self.history = History(db)
+        self.upcoming = UpcomingStore(db)
         self.find_error: Exception | None = None
         self.gate: threading.Event | None = None
         self.choose_seen: list = []
@@ -70,8 +70,8 @@ class Fake:
 
 
 @pytest.fixture
-def fake(tmp_path) -> Fake:
-    return Fake(tmp_path)
+def fake(tmp_path, db) -> Fake:
+    return Fake(db)
 
 
 @pytest.fixture
@@ -286,7 +286,7 @@ def test_cors_allows_the_vite_dev_server(client):
     assert "access-control-allow-origin" not in r.headers
 
 
-def test_serves_the_built_frontend_with_spa_fallback(tmp_path, fake):
+def test_serves_the_built_frontend_with_spa_fallback(tmp_path, fake, db):
     dist = tmp_path / "dist"
     (dist / "assets").mkdir(parents=True)
     (dist / "index.html").write_text("<html>app</html>")

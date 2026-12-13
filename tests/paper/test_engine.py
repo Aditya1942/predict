@@ -96,9 +96,9 @@ class FakeOdds:
 
 
 class World:
-    def __init__(self, tmp_path, strategies):
+    def __init__(self, db, strategies):
         self.clock = [KO - timedelta(minutes=60)]
-        self.store = PaperStore(tmp_path / "paper.db")
+        self.store = PaperStore(db)
         self.store.seed(strategies, now=self.clock[0] - timedelta(days=1))
         self.odds = FakeOdds(lambda: self.clock[0])
         self.docs: dict[str, Prediction] = {}
@@ -131,8 +131,8 @@ class World:
         return next(a for a in self.store.accounts() if a.strategy_id == strategy.id)
 
 
-def test_t60_bets_the_edge_then_settles_with_closing_price(tmp_path):
-    w = World(tmp_path, [H2, H3])
+def test_t60_bets_the_edge_then_settles_with_closing_price(tmp_path, db):
+    w = World(db, [H2, H3])
     m = w.match()
     w.engine.run_pre_match(m, TimePoint.T60M)
     [bet] = w.store.bets()
@@ -151,16 +151,16 @@ def test_t60_bets_the_edge_then_settles_with_closing_price(tmp_path):
     assert w.store.bankroll(w.account(H2).id) == 10_280
 
 
-def test_rerunning_a_time_point_places_nothing_twice(tmp_path):
-    w = World(tmp_path, [H2])
+def test_rerunning_a_time_point_places_nothing_twice(tmp_path, db):
+    w = World(db, [H2])
     m = w.match()
     w.engine.run_pre_match(m, TimePoint.T60M)
     w.engine.run_pre_match(m, TimePoint.T60M)
     assert len(w.store.bets()) == 1
 
 
-def test_unmapped_fixture_and_quota_are_missed(tmp_path):
-    w = World(tmp_path, [H2])
+def test_unmapped_fixture_and_quota_are_missed(tmp_path, db):
+    w = World(db, [H2])
     unmapped = ScheduledMatch("PL|X|Y|z", "PL", "X", "Y", KO)
     w.engine.run_pre_match(unmapped, TimePoint.T60M)
     w.odds.refuse = True
@@ -171,8 +171,8 @@ def test_unmapped_fixture_and_quota_are_missed(tmp_path):
     assert w.store.bets() == []
 
 
-def test_stats_only_time_point_saves_a_model_snapshot_not_a_prediction(tmp_path):
-    w = World(tmp_path, [EDGE_T3])
+def test_stats_only_time_point_saves_a_model_snapshot_not_a_prediction(tmp_path, db):
+    w = World(db, [EDGE_T3])
     w.at(KO - timedelta(hours=3))
     m = w.match()
     w.engine.run_pre_match(m, TimePoint.T3H)
@@ -185,8 +185,8 @@ def _job(m, tp):
     return Job(m, tp, m.kickoff, late=False)
 
 
-def test_in_play_waits_for_the_minute_then_bets_late_under(tmp_path):
-    w = World(tmp_path, [LATE_UNDER])
+def test_in_play_waits_for_the_minute_then_bets_late_under(tmp_path, db):
+    w = World(db, [LATE_UNDER])
     m = w.match()
     live_prices = {U25: 1.30, O25: 3.40}
     w.at(KO + timedelta(minutes=93))
@@ -200,8 +200,8 @@ def test_in_play_waits_for_the_minute_then_bets_late_under(tmp_path):
     assert bet.prob > 0.85
 
 
-def test_red_card_and_suspended_price_place_nothing(tmp_path):
-    w = World(tmp_path, [LATE_UNDER])
+def test_red_card_and_suspended_price_place_nothing(tmp_path, db):
+    w = World(db, [LATE_UNDER])
     m, other = w.match(), w.match("Spurs", "Fulham", fid=101)
     w.at(KO + timedelta(minutes=93))
     w.odds.live_states = {
@@ -213,8 +213,8 @@ def test_red_card_and_suspended_price_place_nothing(tmp_path):
     assert [(r.match_key, r.reason) for r in w.store.missed_rows()] == [(m.key, "red_card")]
 
 
-def test_replay_of_a_new_strategy_matches_live_and_keeps_bankrolls_apart(tmp_path):
-    w = World(tmp_path, [H2])
+def test_replay_of_a_new_strategy_matches_live_and_keeps_bankrolls_apart(tmp_path, db):
+    w = World(db, [H2])
     m = w.match()
     w.engine.run_pre_match(m, TimePoint.T60M)
     newcomer = Strategy(MARKETS, EdgeMin(0.05), TimePoint.T60M, None, "all", FlatPct(0.01), "stop")
@@ -227,8 +227,8 @@ def test_replay_of_a_new_strategy_matches_live_and_keeps_bankrolls_apart(tmp_pat
     assert w.store.free_bankroll(w.account(newcomer).id, replay=True) == 9_900
 
 
-def test_accumulator_backs_three_matches_and_settles_with_a_void_leg(tmp_path):
-    w = World(tmp_path, [H10])
+def test_accumulator_backs_three_matches_and_settles_with_a_void_leg(tmp_path, db):
+    w = World(db, [H10])
     teams = [("A", "B", 1), ("C", "D", 2), ("E", "F", 3), ("G", "H", 4)]
     for (home, away, fid), p in zip(teams, (0.85, 0.90, 0.82, 0.70), strict=True):
         w.docs[f"{home} v {away}"] = _doc(home=p, draw=(1 - p) / 2, away=(1 - p) / 2, o15=0.5, o25=0.3)

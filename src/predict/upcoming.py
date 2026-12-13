@@ -1,4 +1,4 @@
-"""upcoming: the Upcoming Matches table, SQLite at ~/.predict/upcoming.db, for picking a Match in a UI.
+"""upcoming: the Upcoming Matches table (`upcoming_matches` in the Postgres Database), for picking a Match in a UI.
 
 Source: fixturedownload.com JSON feeds (robots.txt allows `/feed/`), fetched with Obscura
 (`obscura fetch <url> --dump original`). One feed per Competition holds the whole season; rows with a score are
@@ -10,15 +10,13 @@ Team names are mapped onto canonical football-data.org names (`names.Aliases.map
 """
 
 import json
-import sqlite3
 import subprocess
 from collections import defaultdict
 from collections.abc import Callable, Iterable
-from contextlib import closing
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from pathlib import Path
 
+from predict.db import Database
 from predict.errors import Stop
 
 SOURCE = "fixturedownload"
@@ -33,29 +31,6 @@ FEEDS: dict[str, str] = {
     "FL1": "ligue-1-2026",
     "CL": "champions-league-2026",
 }
-
-_SCHEMA = """
-CREATE TABLE IF NOT EXISTS upcoming_matches (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    source TEXT NOT NULL,                 -- 'fixturedownload'
-    source_match_id TEXT NOT NULL,        -- feed MatchNumber
-    competition TEXT NOT NULL,            -- football-data.org code: PL, PD, BL1, SA, FL1, CL
-    season TEXT NOT NULL,                 -- '2026-27'
-    round INTEGER,                        -- matchday / UCL league-phase round
-    stage TEXT,                           -- feed Group (NULL for leagues)
-    kickoff TEXT NOT NULL,                -- UTC ISO 8601
-    kickoff_provisional INTEGER NOT NULL, -- 1: time is the feed's placeholder, date only is reliable
-    home TEXT,                            -- canonical football-data.org name; NULL when unmapped
-    away TEXT,
-    home_source TEXT NOT NULL,            -- name as the feed spells it
-    away_source TEXT NOT NULL,
-    venue TEXT,
-    scraped_at TEXT NOT NULL,             -- UTC ISO 8601
-    UNIQUE (source, competition, season, source_match_id)
-);
-CREATE INDEX IF NOT EXISTS upcoming_kickoff ON upcoming_matches (kickoff);
-CREATE INDEX IF NOT EXISTS upcoming_competition ON upcoming_matches (competition, kickoff);
-"""
 
 _COLUMNS = (
     "source_match_id competition season round stage kickoff kickoff_provisional home away home_source away_source venue"
@@ -174,66 +149,54 @@ def map_names(
 
 
 class UpcomingStore:
-    def __init__(self, path: Path | str) -> None:
-        self._path = Path(path)
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        with closing(self._connect()) as db, db:
-            db.executescript(_SCHEMA)
-
-    def _connect(self) -> sqlite3.Connection:
-        return sqlite3.connect(self._path)
+    def __init__(self, db: Database) -> None:
+        self._db = db
 
     def replace_competition(
         self, competition: str, matches: list[UpcomingMatch], since: datetime, scraped_at: datetime
     ) -> None:
         """Upsert `matches`; delete this Competition's rows from `since` on that the feed no longer lists
         (played, moved before `since`, or dropped)."""
-        with closing(self._connect()) as db, db:
-            db.execute(
-                "DELETE FROM upcoming_matches WHERE source = ? AND competition = ? AND season = ? AND kickoff >= ?"
-                f" AND source_match_id NOT IN ({','.join('?' * len(matches))})",
-                (SOURCE, competition, SEASON, _iso(since), *(m.source_match_id for m in matches)),
+        with self._db.connect() as conn:
+            conn.execute(
+                "DELETE FROM upcoming_matches WHERE source = %s AND competition = %s AND season = %s AND kickoff >= %s"
+                " AND NOT (source_match_id = ANY(%s))",
+                (SOURCE, competition, SEASON, since, [m.source_match_id for m in matches]),
             )
-            db.executemany(
-                f"INSERT INTO upcoming_matches (source, {', '.join(_COLUMNS)}, scraped_at)"
-                f" VALUES (?, {', '.join('?' * len(_COLUMNS))}, ?)"
-                " ON CONFLICT (source, competition, season, source_match_id) DO UPDATE SET "
-                + ", ".join(f"{c} = excluded.{c}" for c in [*_COLUMNS[3:], "scraped_at"]),
-                [(SOURCE, *_values(m), _iso(scraped_at)) for m in matches],
-            )
+            with conn.cursor() as cur:
+                cur.executemany(
+                    f"INSERT INTO upcoming_matches (source, {', '.join(_COLUMNS)}, scraped_at)"
+                    f" VALUES (%s, {', '.join(['%s'] * len(_COLUMNS))}, %s)"
+                    " ON CONFLICT (source, competition, season, source_match_id) DO UPDATE SET "
+                    + ", ".join(f"{c} = excluded.{c}" for c in [*_COLUMNS[3:], "scraped_at"]),
+                    [(SOURCE, *_values(m), scraped_at) for m in matches],
+                )
 
     def list(
         self, *, since: datetime, until: datetime | None = None, competition: str | None = None
     ) -> list[UpcomingMatch]:
-        sql = f"SELECT {', '.join(_COLUMNS)} FROM upcoming_matches WHERE kickoff >= ?"
-        params: list = [_iso(since)]
+        sql = f"SELECT {', '.join(_COLUMNS)} FROM upcoming_matches WHERE kickoff >= %s"
+        params: list = [since]
         if until is not None:
-            sql += " AND kickoff < ?"
-            params.append(_iso(until))
+            sql += " AND kickoff < %s"
+            params.append(until)
         if competition is not None:
-            sql += " AND competition = ?"
+            sql += " AND competition = %s"
             params.append(competition)
         sql += " ORDER BY kickoff, competition, source_match_id"
-        with closing(self._connect()) as db:
-            return [_from_row(r) for r in db.execute(sql, params)]
-
-
-def _iso(t: datetime) -> str:
-    return t.astimezone(UTC).isoformat()
+        with self._db.connect() as conn:
+            return [_from_row(r) for r in conn.execute(sql, params)]
 
 
 def _values(m: UpcomingMatch) -> tuple:
     return (
-        m.source_match_id, m.competition, m.season, m.round, m.stage, _iso(m.kickoff),
-        int(m.kickoff_provisional), m.home, m.away, m.home_source, m.away_source, m.venue,
+        m.source_match_id, m.competition, m.season, m.round, m.stage, m.kickoff,
+        m.kickoff_provisional, m.home, m.away, m.home_source, m.away_source, m.venue,
     )  # fmt: skip
 
 
 def _from_row(r: tuple) -> UpcomingMatch:
-    d = dict(zip(_COLUMNS, r, strict=True))
-    d["kickoff"] = datetime.fromisoformat(d["kickoff"])
-    d["kickoff_provisional"] = bool(d["kickoff_provisional"])
-    return UpcomingMatch(**d)
+    return UpcomingMatch(**dict(zip(_COLUMNS, r, strict=True)))
 
 
 # --- sync -------------------------------------------------------------------------------------------------------

@@ -49,7 +49,9 @@ def main(argv: list[str]) -> int:
 
 
 def _run(args: argparse.Namespace) -> int:
-    store = PaperStore(PREDICT_HOME / "paper.db")
+    from predict.db import shared_database
+
+    store = PaperStore(shared_database())
     out = Console()
     if args.cmd == "seed":
         added = store.seed(all_strategies(), now=datetime.now(UTC))

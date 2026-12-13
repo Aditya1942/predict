@@ -1,5 +1,4 @@
 import json
-import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -20,14 +19,8 @@ def make(home="Arsenal FC", away="Real Madrid CF", made_at="2026-12-09T14:12:00Z
 
 
 @pytest.fixture
-def history(tmp_path) -> History:
-    return History(tmp_path / "nested" / "history.db")
-
-
-def test_creates_parent_dir_and_file(tmp_path):
-    path = tmp_path / "a" / "b" / "history.db"
-    History(path)
-    assert path.exists()
+def history(db) -> History:
+    return History(db)
 
 
 def test_save_assigns_id_and_get_returns_it(history):
@@ -81,24 +74,20 @@ def test_list_filters_on_home_or_away_exact(history):
     assert history.list(team="Arsenal") == []
 
 
-def test_columns_are_written(history, tmp_path):
+def test_columns_are_written(history, db):
     saved = history.save(make())
-    row = (
-        sqlite3.connect(tmp_path / "nested" / "history.db")
-        .execute("SELECT id, competition, home, away, kickoff, made_at, body FROM predictions")
-        .fetchone()
-    )
+    with db.connect() as conn:
+        row = conn.execute("SELECT id, competition, home, away, kickoff, made_at, body FROM predictions").fetchone()
     assert row[0] == saved.id
     assert row[1:4] == ("champions_league", "Arsenal FC", "Real Madrid CF")
-    assert row[4].startswith("2026-12-10T20:00:00")
-    assert row[5].startswith("2026-12-09T14:12:00")
-    assert json.loads(row[6])["id"] == saved.id
+    assert row[4] == datetime(2026, 12, 10, 20, 0, tzinfo=UTC)
+    assert row[5] == datetime(2026, 12, 9, 14, 12, tzinfo=UTC)
+    assert row[6]["id"] == saved.id
 
 
-def test_persists_across_instances(tmp_path):
-    path = tmp_path / "h.db"
-    saved = History(path).save(make())
-    assert History(path).get(saved.id) == saved
+def test_persists_across_instances(db):
+    saved = History(db).save(make())
+    assert History(db).get(saved.id) == saved
 
 
 def test_list_filters_by_competition_pages_and_counts(history):

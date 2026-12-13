@@ -11,12 +11,12 @@ from predict.web.app import Services, create_app
 T0 = datetime(2026, 12, 12, 14, 0, tzinfo=UTC)
 
 
-def _client(tmp_path) -> tuple[TestClient, PaperStore]:
-    store = PaperStore(tmp_path / "paper.db")
+def _client(db) -> tuple[TestClient, PaperStore]:
+    store = PaperStore(db)
     store.seed(HEADLINE[:3], now=T0)
     services = Services(
-        history=History(tmp_path / "h.db"),
-        upcoming=UpcomingStore(tmp_path / "u.db"),
+        history=History(db),
+        upcoming=UpcomingStore(db),
         steps=lambda fresh: None,
         sync=lambda: [],
         rho=lambda code: None,
@@ -25,8 +25,8 @@ def _client(tmp_path) -> tuple[TestClient, PaperStore]:
     return TestClient(create_app(services, dist=None)), store
 
 
-def test_leaderboard_sorts_and_filters(tmp_path):
-    client, store = _client(tmp_path)
+def test_leaderboard_sorts_and_filters(tmp_path, db):
+    client, store = _client(db)
     h2 = next(a for a in store.accounts() if a.headline == "H2")
     bet_id = store.place(
         Bet(
@@ -54,16 +54,18 @@ def test_leaderboard_sorts_and_filters(tmp_path):
     assert sorted(i["headline"] for i in totals["items"]) == ["H1", "H2"]  # H3 is Match Result only
 
 
-def test_account_has_curve_and_bets_and_404(tmp_path):
-    client, store = _client(tmp_path)
+def test_account_has_curve_and_bets_and_404(tmp_path, db):
+    client, store = _client(db)
     account = store.accounts()[0]
     body = client.get(f"/api/paper/accounts/{account.id}").json()
-    assert body["curve"] == [{"at": T0.isoformat(), "bankroll": 10_000}] and body["paper_bets"] == [] and body["bets"] == 0
+    assert (
+        body["curve"] == [{"at": T0.isoformat(), "bankroll": 10_000}] and body["paper_bets"] == [] and body["bets"] == 0
+    )
     assert client.get("/api/paper/accounts/999").status_code == 404
 
 
-def test_missed_counts_by_day(tmp_path):
-    client, store = _client(tmp_path)
+def test_missed_counts_by_day(tmp_path, db):
+    client, store = _client(db)
     store.missed("m", TimePoint.T24H, "quota", at=datetime.now(UTC))
     body = client.get("/api/paper/missed").json()
     assert list(body.values()) == [{"quota": 1}]

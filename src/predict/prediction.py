@@ -17,6 +17,7 @@ from predict import conclusion as conclusion_mod
 from predict import find, goals, second_opinion, stats, team_news
 from predict.claude import ClaudeFailed, SdkClaude
 from predict.config import Settings
+from predict.db import shared_database
 from predict.history import History
 from predict.http import CachedHttp
 from predict.names import Aliases
@@ -170,7 +171,7 @@ def build(settings: Settings, now: datetime, *, fresh: bool = False, budget: obj
     claude = SdkClaude(settings.claude_model)
     scorers = (team_news.HttpKev(settings.kev_url, client), team_news.ClaudeScorer(SdkClaude(settings.scorer_model)))
     aliases = Aliases.load()
-    history = History(settings.home / "history.db")
+    history = History(shared_database())
     token = settings.football_data_org_token
 
     def find_match(text: str, now: datetime, date: Date | None, choose: find.Chooser | None) -> find.Match:

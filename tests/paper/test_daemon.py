@@ -6,8 +6,8 @@ from predict.upcoming import UpcomingMatch, UpcomingStore
 from tests.paper.test_engine import KO, World
 
 
-def _upcoming(tmp_path, *, provisional=False) -> UpcomingStore:
-    store = UpcomingStore(tmp_path / "upcoming.db")
+def _upcoming(db, *, provisional=False) -> UpcomingStore:
+    store = UpcomingStore(db)
     m = UpcomingMatch(
         "1", "PL", "2026-27", 16, None, KO, provisional, "Arsenal FC", "Chelsea FC", "Arsenal", "Chelsea", None
     )
@@ -15,14 +15,14 @@ def _upcoming(tmp_path, *, provisional=False) -> UpcomingStore:
     return store
 
 
-def test_tick_runs_due_time_points_and_marks_skipped_ones_late(tmp_path):
-    w = World(tmp_path, [HEADLINE[1]])
+def test_tick_runs_due_time_points_and_marks_skipped_ones_late(tmp_path, db):
+    w = World(db, [HEADLINE[1]])
     m = w.match()
     syncs = []
     daemon = Daemon(
         engine=w.engine,
         store=w.store,
-        upcoming=_upcoming(tmp_path),
+        upcoming=_upcoming(db),
         sync=lambda: syncs.append(1),
         now=lambda: w.clock[0],
     )
@@ -38,12 +38,12 @@ def test_tick_runs_due_time_points_and_marks_skipped_ones_late(tmp_path):
     assert syncs == [1] and len(w.store.bets()) == 1  # one sync a day; nothing twice
 
 
-def test_provisional_kickoffs_are_left_out(tmp_path):
-    w = World(tmp_path, [HEADLINE[1]])
+def test_provisional_kickoffs_are_left_out(tmp_path, db):
+    w = World(db, [HEADLINE[1]])
     daemon = Daemon(
         engine=w.engine,
         store=w.store,
-        upcoming=_upcoming(tmp_path, provisional=True),
+        upcoming=_upcoming(db, provisional=True),
         sync=lambda: None,
         now=lambda: w.clock[0],
     )

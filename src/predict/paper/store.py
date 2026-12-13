@@ -1,106 +1,20 @@
-"""store: paper.db, SQLite at ~/.predict/paper.db: Paper Accounts, odds and Model Snapshots, Paper Bets, Missed.
+"""store: Paper Betting tables in the Postgres Database: Paper Accounts, odds and Model Snapshots, Paper Bets, Missed.
 
 Bankrolls are never stored: Bankroll = start − Σ Stakes + Σ payouts of settled bets; free Bankroll also takes open
 Stakes out. Re-placing the same bet (account, Match, Time Point, answer, replay) is ignored, so re-runs are safe.
 """
 
-import json
-import sqlite3
 from collections.abc import Iterable, Mapping
-from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import Any
 
+from psycopg.types.json import Jsonb
+
+from predict.db import Database
 from predict.paper.strategy import Strategy, TimePoint
 
 START_INR = 10_000
-
-_SCHEMA = """
-CREATE TABLE IF NOT EXISTS paper_accounts (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    strategy_id TEXT NOT NULL UNIQUE,
-    headline TEXT,
-    start_inr INTEGER NOT NULL,
-    created_at TEXT NOT NULL,
-    bust_at TEXT
-);
-CREATE TABLE IF NOT EXISTS odds_snapshots (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    fixture_id INTEGER NOT NULL,
-    time_point TEXT NOT NULL,
-    fetched_at TEXT NOT NULL,
-    updated_at TEXT,
-    body TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS odds_fixture ON odds_snapshots (fixture_id, fetched_at);
-CREATE TABLE IF NOT EXISTS model_snapshots (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    match_key TEXT NOT NULL,
-    time_point TEXT NOT NULL,
-    made_at TEXT NOT NULL,
-    probs TEXT NOT NULL,
-    nudge TEXT NOT NULL,
-    second_opinion TEXT NOT NULL,
-    prediction_id INTEGER
-);
-CREATE INDEX IF NOT EXISTS model_match ON model_snapshots (match_key, time_point);
-CREATE TABLE IF NOT EXISTS paper_bets (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    account_id INTEGER NOT NULL REFERENCES paper_accounts (id),
-    match_key TEXT NOT NULL,
-    fixture_id INTEGER,
-    time_point TEXT NOT NULL,
-    market TEXT NOT NULL,
-    answer TEXT NOT NULL,
-    price REAL NOT NULL,
-    bookmaker TEXT NOT NULL,
-    price_age_s INTEGER,
-    prob REAL,
-    edge REAL,
-    stake INTEGER NOT NULL,
-    model_snapshot_id INTEGER,
-    odds_snapshot_id INTEGER,
-    placed_at TEXT NOT NULL,
-    replay INTEGER NOT NULL DEFAULT 0,
-    status TEXT NOT NULL DEFAULT 'open',
-    payout INTEGER,
-    closing_price REAL,
-    settled_at TEXT,
-    UNIQUE (account_id, match_key, time_point, market, answer, replay)
-);
-CREATE INDEX IF NOT EXISTS bets_status ON paper_bets (status);
-CREATE TABLE IF NOT EXISTS bet_legs (
-    bet_id INTEGER NOT NULL REFERENCES paper_bets (id),
-    position INTEGER NOT NULL,
-    match_key TEXT NOT NULL,
-    fixture_id INTEGER,
-    market TEXT NOT NULL,
-    answer TEXT NOT NULL,
-    price REAL NOT NULL,
-    status TEXT,
-    PRIMARY KEY (bet_id, position)
-);
-CREATE TABLE IF NOT EXISTS tp_runs (
-    match_key TEXT NOT NULL,
-    time_point TEXT NOT NULL,
-    fixture_id INTEGER,
-    odds_snapshot_id INTEGER,
-    model_snapshot_id INTEGER,
-    at TEXT NOT NULL,
-    PRIMARY KEY (match_key, time_point)
-);
-CREATE TABLE IF NOT EXISTS missed (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    account_id INTEGER,
-    match_key TEXT NOT NULL,
-    time_point TEXT NOT NULL,
-    reason TEXT NOT NULL,
-    detail TEXT,
-    at TEXT NOT NULL
-);
-"""
 
 
 @dataclass(frozen=True)
@@ -196,40 +110,32 @@ def match_key(competition: str, home: str, away: str, kickoff: datetime) -> str:
 
 
 class PaperStore:
-    def __init__(self, path: Path | str) -> None:
-        self._path = Path(path)
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        with closing(self._connect()) as db, db:
-            db.executescript(_SCHEMA)
-
-    def _connect(self) -> sqlite3.Connection:
-        db = sqlite3.connect(self._path)
-        db.execute("PRAGMA foreign_keys = ON")
-        return db
+    def __init__(self, db: Database) -> None:
+        self._db = db
 
     # --- accounts ---
 
     def seed(self, strategies: Iterable[Strategy], *, now: datetime, start: int = START_INR) -> int:
         """One Paper Account per Strategy not yet seeded; returns how many were added."""
-        with closing(self._connect()) as db, db:
-            before = db.total_changes
-            db.executemany(
-                "INSERT OR IGNORE INTO paper_accounts (strategy_id, headline, start_inr, created_at)"
-                " VALUES (?, ?, ?, ?)",
-                [(s.id, s.headline, start, _iso(now)) for s in strategies],
-            )
-            return db.total_changes - before
+        listed = list(strategies)
+        with self._db.connect() as conn:
+            return conn.execute(
+                "INSERT INTO paper_accounts (strategy_id, headline, start_inr, created_at)"
+                " SELECT s, h, %s, %s FROM unnest(%s::text[], %s::text[]) WITH ORDINALITY AS t (s, h, n)"
+                " ORDER BY n ON CONFLICT (strategy_id) DO NOTHING",
+                (start, now, [s.id for s in listed], [s.headline for s in listed]),
+            ).rowcount
 
     def accounts(self) -> list[Account]:
-        with closing(self._connect()) as db:
-            rows = db.execute(
+        with self._db.connect() as conn:
+            rows = conn.execute(
                 "SELECT id, strategy_id, headline, start_inr, created_at, bust_at FROM paper_accounts ORDER BY id"
             ).fetchall()
-        return [Account(r[0], r[1], r[2], r[3], _dt(r[4]), _opt_dt(r[5])) for r in rows]
+        return [Account(*r) for r in rows]
 
     def mark_bust(self, account_id: int, *, at: datetime) -> None:
-        with closing(self._connect()) as db, db:
-            db.execute("UPDATE paper_accounts SET bust_at = ? WHERE id = ? AND bust_at IS NULL", (_iso(at), account_id))
+        with self._db.connect() as conn:
+            conn.execute("UPDATE paper_accounts SET bust_at = %s WHERE id = %s AND bust_at IS NULL", (at, account_id))
 
     # --- money ---
 
@@ -247,30 +153,30 @@ class PaperStore:
             "SELECT a.start_inr,"
             " COALESCE(SUM(CASE WHEN b.status != 'open' THEN b.payout - b.stake END), 0),"
             " COALESCE(SUM(CASE WHEN b.status = 'open' THEN b.stake END), 0)"
-            " FROM paper_accounts a LEFT JOIN paper_bets b ON b.account_id = a.id AND b.replay = ?"
-            " WHERE a.id = ? GROUP BY a.id"
+            " FROM paper_accounts a LEFT JOIN paper_bets b ON b.account_id = a.id AND b.replay = %s"
+            " WHERE a.id = %s GROUP BY a.id"
         )
-        with closing(self._connect()) as db:
-            start, settled, open_stakes = db.execute(sql, (int(replay), account_id)).fetchone()
-        return start + settled - (open_stakes if include_open else 0)
+        with self._db.connect() as conn:
+            start, settled, open_stakes = conn.execute(sql, (replay, account_id)).fetchone()
+        return int(start + settled - (open_stakes if include_open else 0))
 
     def open_count(self, account_id: int, *, replay: bool = False) -> int:
-        with closing(self._connect()) as db:
-            return db.execute(
-                "SELECT COUNT(*) FROM paper_bets WHERE account_id = ? AND status = 'open' AND replay = ?",
-                (account_id, int(replay)),
+        with self._db.connect() as conn:
+            return conn.execute(
+                "SELECT COUNT(*) FROM paper_bets WHERE account_id = %s AND status = 'open' AND replay = %s",
+                (account_id, replay),
             ).fetchone()[0]
 
     # --- bets ---
 
     def place(self, bet: Bet) -> int | None:
         """Store a Paper Bet; None when the same bet was already placed."""
-        with closing(self._connect()) as db, db:
-            cursor = db.execute(
-                "INSERT OR IGNORE INTO paper_bets (account_id, match_key, fixture_id, time_point, market, answer,"
-                " price,"
+        with self._db.connect() as conn:
+            row = conn.execute(
+                "INSERT INTO paper_bets (account_id, match_key, fixture_id, time_point, market, answer, price,"
                 " bookmaker, price_age_s, prob, edge, stake, model_snapshot_id, odds_snapshot_id, placed_at, replay)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
+                " ON CONFLICT DO NOTHING RETURNING id",
                 (
                     bet.account_id,
                     bet.match_key,
@@ -286,18 +192,23 @@ class PaperStore:
                     bet.stake,
                     bet.model_snapshot_id,
                     bet.odds_snapshot_id,
-                    _iso(bet.placed_at),
-                    int(bet.replay),
+                    bet.placed_at,
+                    bet.replay,
                 ),
-            )
-            if cursor.rowcount == 0:
+            ).fetchone()
+            if row is None:
                 return None
-            bet_id = cursor.lastrowid
-            db.executemany(
-                "INSERT INTO bet_legs (bet_id, position, match_key, fixture_id, market, answer, price)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?)",
-                [(bet_id, i, g.match_key, g.fixture_id, g.market, g.answer, g.price) for i, g in enumerate(bet.legs)],
-            )
+            bet_id = row[0]
+            if bet.legs:
+                with conn.cursor() as cur:
+                    cur.executemany(
+                        "INSERT INTO bet_legs (bet_id, position, match_key, fixture_id, market, answer, price)"
+                        " VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                        [
+                            (bet_id, i, g.match_key, g.fixture_id, g.market, g.answer, g.price)
+                            for i, g in enumerate(bet.legs)
+                        ],
+                    )
             return bet_id
 
     def settle(
@@ -310,33 +221,38 @@ class PaperStore:
         closing_price: float | None,
         leg_statuses: Mapping[int, str] | None = None,
     ) -> None:
-        with closing(self._connect()) as db, db:
-            db.execute(
-                "UPDATE paper_bets SET status = ?, payout = ?, settled_at = ?, closing_price = ? WHERE id = ?",
-                (status, payout, _iso(settled_at), closing_price, bet_id),
+        with self._db.connect() as conn:
+            conn.execute(
+                "UPDATE paper_bets SET status = %s, payout = %s, settled_at = %s, closing_price = %s WHERE id = %s",
+                (status, payout, settled_at, closing_price, bet_id),
             )
             for position, leg_status in (leg_statuses or {}).items():
-                db.execute(
-                    "UPDATE bet_legs SET status = ? WHERE bet_id = ? AND position = ?", (leg_status, bet_id, position)
+                conn.execute(
+                    "UPDATE bet_legs SET status = %s WHERE bet_id = %s AND position = %s",
+                    (leg_status, bet_id, position),
                 )
 
     def bets(self, account_id: int | None = None, *, status: str | None = None) -> list[Bet]:
         clauses, params = [], []
         if account_id is not None:
-            clauses.append("account_id = ?")
+            clauses.append("account_id = %s")
             params.append(account_id)
         if status is not None:
-            clauses.append("status = ?")
+            clauses.append("status = %s")
             params.append(status)
         where = " WHERE " + " AND ".join(clauses) if clauses else ""
-        with closing(self._connect()) as db:
-            rows = db.execute(f"SELECT {_BET_COLUMNS} FROM paper_bets{where} ORDER BY placed_at, id", params).fetchall()
+        with self._db.connect() as conn:
+            rows = conn.execute(
+                f"SELECT {_BET_COLUMNS} FROM paper_bets{where} ORDER BY placed_at, id", params
+            ).fetchall()
             legs: dict[int, list[Leg]] = {}
-            for r in db.execute(
-                "SELECT bet_id, match_key, fixture_id, market, answer, price, status FROM bet_legs"
-                " ORDER BY bet_id, position"
-            ):
-                legs.setdefault(r[0], []).append(Leg(*r[1:]))
+            if rows:
+                for r in conn.execute(
+                    "SELECT bet_id, match_key, fixture_id, market, answer, price, status FROM bet_legs"
+                    " WHERE bet_id = ANY(%s) ORDER BY bet_id, position",
+                    ([r[0] for r in rows],),
+                ):
+                    legs.setdefault(r[0], []).append(Leg(*r[1:]))
         return [_bet(r, tuple(legs.get(r[0], ()))) for r in rows]
 
     # --- snapshots ---
@@ -344,12 +260,12 @@ class PaperStore:
     def save_odds(
         self, *, fixture_id: int, time_point: TimePoint, fetched_at: datetime, updated_at: datetime | None, body: Any
     ) -> int:
-        with closing(self._connect()) as db, db:
-            return db.execute(
+        with self._db.connect() as conn:
+            return conn.execute(
                 "INSERT INTO odds_snapshots (fixture_id, time_point, fetched_at, updated_at, body)"
-                " VALUES (?, ?, ?, ?, ?)",
-                (fixture_id, time_point.value, _iso(fetched_at), _opt_iso(updated_at), json.dumps(body)),
-            ).lastrowid
+                " VALUES (%s, %s, %s, %s, %s) RETURNING id",
+                (fixture_id, time_point.value, fetched_at, updated_at, Jsonb(body)),
+            ).fetchone()[0]
 
     def snapshot_at(self, fixture_id: int, deadline: datetime) -> OddsSnapshotRow | None:
         """The latest snapshot of the fixture fetched at or before `deadline`: never one from after it."""
@@ -359,19 +275,17 @@ class PaperStore:
     def odds_snapshots(self, fixture_id: int | None = None, *, until: datetime | None = None) -> list[OddsSnapshotRow]:
         clauses, params = [], []
         if fixture_id is not None:
-            clauses.append("fixture_id = ?")
+            clauses.append("fixture_id = %s")
             params.append(fixture_id)
         if until is not None:
-            clauses.append("fetched_at <= ?")
-            params.append(_iso(until))
+            clauses.append("fetched_at <= %s")
+            params.append(until)
         where = " WHERE " + " AND ".join(clauses) if clauses else ""
-        with closing(self._connect()) as db:
-            rows = db.execute(
-                "SELECT id, fixture_id, time_point, fetched_at, updated_at, body FROM odds_snapshots"
-                f"{where} ORDER BY fetched_at, id",
-                params,
+        with self._db.connect() as conn:
+            rows = conn.execute(
+                f"SELECT {_ODDS_COLUMNS} FROM odds_snapshots{where} ORDER BY fetched_at, id", params
             ).fetchall()
-        return [OddsSnapshotRow(r[0], r[1], TimePoint(r[2]), _dt(r[3]), _opt_dt(r[4]), json.loads(r[5])) for r in rows]
+        return [_odds_row(r) for r in rows]
 
     def save_model(
         self,
@@ -384,36 +298,31 @@ class PaperStore:
         second_opinion: Mapping[str, str] | None = None,
         prediction_id: int | None = None,
     ) -> int:
-        with closing(self._connect()) as db, db:
-            return db.execute(
+        with self._db.connect() as conn:
+            return conn.execute(
                 "INSERT INTO model_snapshots"
                 " (match_key, time_point, made_at, probs, nudge, second_opinion, prediction_id)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                " VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id",
                 (
                     match_key,
                     time_point.value,
-                    _iso(made_at),
-                    json.dumps([[m, a, p] for (m, a), p in probs.items()]),
-                    json.dumps(list(nudge)),
-                    json.dumps(dict(second_opinion or {})),
+                    made_at,
+                    Jsonb([[m, a, p] for (m, a), p in probs.items()]),
+                    Jsonb(list(nudge)),
+                    Jsonb(dict(second_opinion or {})),
                     prediction_id,
                 ),
-            ).lastrowid
+            ).fetchone()[0]
 
     def model(self, match_key: str, time_point: TimePoint) -> ModelSnapshotRow | None:
         """The latest Model Snapshot of a Match at a Time Point."""
-        with closing(self._connect()) as db:
-            r = db.execute(
-                "SELECT id, match_key, time_point, made_at, probs, nudge, second_opinion, prediction_id"
-                " FROM model_snapshots WHERE match_key = ? AND time_point = ? ORDER BY made_at DESC, id DESC LIMIT 1",
+        with self._db.connect() as conn:
+            r = conn.execute(
+                f"SELECT {_MODEL_COLUMNS} FROM model_snapshots WHERE match_key = %s AND time_point = %s"
+                " ORDER BY made_at DESC, id DESC LIMIT 1",
                 (match_key, time_point.value),
             ).fetchone()
-        if r is None:
-            return None
-        probs = {(m, a): p for m, a, p in json.loads(r[4])}
-        return ModelSnapshotRow(
-            r[0], r[1], TimePoint(r[2]), _dt(r[3]), probs, tuple(json.loads(r[5])), json.loads(r[6]), r[7]
-        )
+        return None if r is None else _model_row(r)
 
     # --- Time Point runs ---
 
@@ -427,52 +336,42 @@ class PaperStore:
         model_snapshot_id: int | None,
         at: datetime,
     ) -> None:
-        with closing(self._connect()) as db, db:
-            db.execute(
-                "INSERT OR REPLACE INTO tp_runs"
-                " (match_key, time_point, fixture_id, odds_snapshot_id, model_snapshot_id, at)"
-                " VALUES (?, ?, ?, ?, ?, ?)",
-                (match_key, time_point.value, fixture_id, odds_snapshot_id, model_snapshot_id, _iso(at)),
+        with self._db.connect() as conn:
+            conn.execute(
+                "INSERT INTO tp_runs (match_key, time_point, fixture_id, odds_snapshot_id, model_snapshot_id, at)"
+                " VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT (match_key, time_point) DO UPDATE SET"
+                " fixture_id = excluded.fixture_id, odds_snapshot_id = excluded.odds_snapshot_id,"
+                " model_snapshot_id = excluded.model_snapshot_id, at = excluded.at",
+                (match_key, time_point.value, fixture_id, odds_snapshot_id, model_snapshot_id, at),
             )
 
     def runs(self, *, since: datetime | None = None) -> list[RunRow]:
-        where, params = ("", ()) if since is None else (" WHERE at >= ?", (_iso(since),))
-        with closing(self._connect()) as db:
-            rows = db.execute(
+        where, params = ("", ()) if since is None else (" WHERE at >= %s", (since,))
+        with self._db.connect() as conn:
+            rows = conn.execute(
                 "SELECT match_key, time_point, fixture_id, odds_snapshot_id, model_snapshot_id, at FROM tp_runs"
                 f"{where} ORDER BY at",
                 params,
             ).fetchall()
-        return [RunRow(r[0], TimePoint(r[1]), r[2], r[3], r[4], _dt(r[5])) for r in rows]
+        return [RunRow(r[0], TimePoint(r[1]), r[2], r[3], r[4], r[5]) for r in rows]
 
     def done(self) -> set[tuple[str, TimePoint]]:
         """Time Points finished: run, or Missed for the whole Match."""
-        with closing(self._connect()) as db:
-            rows = db.execute(
+        with self._db.connect() as conn:
+            rows = conn.execute(
                 "SELECT match_key, time_point FROM tp_runs"
                 " UNION SELECT match_key, time_point FROM missed WHERE account_id IS NULL"
             ).fetchall()
         return {(k, TimePoint(t)) for k, t in rows}
 
     def odds_snapshot(self, snapshot_id: int) -> OddsSnapshotRow | None:
-        with closing(self._connect()) as db:
-            r = db.execute(
-                "SELECT id, fixture_id, time_point, fetched_at, updated_at, body FROM odds_snapshots WHERE id = ?",
-                (snapshot_id,),
-            ).fetchone()
-        return (
-            None
-            if r is None
-            else OddsSnapshotRow(r[0], r[1], TimePoint(r[2]), _dt(r[3]), _opt_dt(r[4]), json.loads(r[5]))
-        )
+        with self._db.connect() as conn:
+            r = conn.execute(f"SELECT {_ODDS_COLUMNS} FROM odds_snapshots WHERE id = %s", (snapshot_id,)).fetchone()
+        return None if r is None else _odds_row(r)
 
     def model_snapshot(self, snapshot_id: int) -> ModelSnapshotRow | None:
-        with closing(self._connect()) as db:
-            r = db.execute(
-                "SELECT id, match_key, time_point, made_at, probs, nudge, second_opinion, prediction_id"
-                " FROM model_snapshots WHERE id = ?",
-                (snapshot_id,),
-            ).fetchone()
+        with self._db.connect() as conn:
+            r = conn.execute(f"SELECT {_MODEL_COLUMNS} FROM model_snapshots WHERE id = %s", (snapshot_id,)).fetchone()
         return None if r is None else _model_row(r)
 
     # --- Missed ---
@@ -487,20 +386,25 @@ class PaperStore:
         account_id: int | None = None,
         detail: str | None = None,
     ) -> None:
-        with closing(self._connect()) as db, db:
-            db.execute(
-                "INSERT INTO missed (account_id, match_key, time_point, reason, detail, at) VALUES (?, ?, ?, ?, ?, ?)",
-                (account_id, match_key, time_point.value, reason, detail, _iso(at)),
+        with self._db.connect() as conn:
+            conn.execute(
+                "INSERT INTO missed (account_id, match_key, time_point, reason, detail, at)"
+                " VALUES (%s, %s, %s, %s, %s, %s)",
+                (account_id, match_key, time_point.value, reason, detail, at),
             )
 
     def missed_rows(self, *, since: datetime | None = None) -> list[MissedRow]:
-        where, params = ("", ()) if since is None else (" WHERE at >= ?", (_iso(since),))
-        with closing(self._connect()) as db:
-            rows = db.execute(
+        where, params = ("", ()) if since is None else (" WHERE at >= %s", (since,))
+        with self._db.connect() as conn:
+            rows = conn.execute(
                 f"SELECT account_id, match_key, time_point, reason, detail, at FROM missed{where} ORDER BY at, id",
                 params,
             ).fetchall()
-        return [MissedRow(r[0], r[1], TimePoint(r[2]), r[3], r[4], _dt(r[5])) for r in rows]
+        return [MissedRow(r[0], r[1], TimePoint(r[2]), r[3], r[4], r[5]) for r in rows]
+
+
+_ODDS_COLUMNS = "id, fixture_id, time_point, fetched_at, updated_at, body"
+_MODEL_COLUMNS = "id, match_key, time_point, made_at, probs, nudge, second_opinion, prediction_id"
 
 
 _BET_COLUMNS = (
@@ -526,34 +430,24 @@ def _bet(r: tuple, legs: tuple[Leg, ...]) -> Bet:
         stake=r[12],
         model_snapshot_id=r[13],
         odds_snapshot_id=r[14],
-        placed_at=_dt(r[15]),
+        placed_at=r[15],
         replay=bool(r[16]),
         status=r[17],
         payout=r[18],
         closing_price=r[19],
-        settled_at=_opt_dt(r[20]),
+        settled_at=r[20],
         legs=legs,
     )
 
 
+def _odds_row(r: tuple) -> OddsSnapshotRow:
+    return OddsSnapshotRow(r[0], r[1], TimePoint(r[2]), r[3], r[4], r[5])
+
+
 def _model_row(r: tuple) -> ModelSnapshotRow:
-    probs = {(m, a): p for m, a, p in json.loads(r[4])}
-    return ModelSnapshotRow(
-        r[0], r[1], TimePoint(r[2]), _dt(r[3]), probs, tuple(json.loads(r[5])), json.loads(r[6]), r[7]
-    )
+    probs = {(m, a): p for m, a, p in r[4]}
+    return ModelSnapshotRow(r[0], r[1], TimePoint(r[2]), r[3], probs, tuple(r[5]), r[6], r[7])
 
 
 def _iso(t: datetime) -> str:
     return t.astimezone(UTC).isoformat()
-
-
-def _opt_iso(t: datetime | None) -> str | None:
-    return None if t is None else _iso(t)
-
-
-def _dt(s: str) -> datetime:
-    return datetime.fromisoformat(s)
-
-
-def _opt_dt(s: str | None) -> datetime | None:
-    return None if s is None else _dt(s)

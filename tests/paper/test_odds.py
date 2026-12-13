@@ -55,9 +55,9 @@ class Feed:
         return httpx.Response(200, text=self.bodies[path])
 
 
-def test_prematch_snapshot_keeps_each_bookmakers_prices_and_the_feed_update_time(tmp_path):
+def test_prematch_snapshot_keeps_each_bookmakers_prices_and_the_feed_update_time(tmp_path, db):
     feed = Feed(tmp_path / "http.db")
-    budget = Budget(tmp_path / "paper.db", now=lambda: NOW)
+    budget = Budget(db, now=lambda: NOW)
     api = ApiFootball(feed.http(), KEY, Aliases(), budget, lambda: NOW)
 
     snapshot = api.prematch(1636271, "t60")
@@ -80,9 +80,9 @@ def test_prematch_snapshot_keeps_each_bookmakers_prices_and_the_feed_update_time
     assert len(feed.requests) == 1
 
 
-def test_unmapped_fixture_is_absent_and_a_clear_pair_is_kept(tmp_path):
+def test_unmapped_fixture_is_absent_and_a_clear_pair_is_kept(tmp_path, db):
     feed = Feed(tmp_path / "http.db")
-    budget = Budget(tmp_path / "paper.db", now=lambda: NOW)
+    budget = Budget(db, now=lambda: NOW)
     api = ApiFootball(feed.http(), KEY, Aliases(), budget, lambda: NOW)
     senior = datetime(2026, 12, 9, 20, 0, tzinfo=UTC)
     youth = datetime(2026, 12, 9, 13, 0, tzinfo=UTC)
@@ -104,9 +104,9 @@ def test_unmapped_fixture_is_absent_and_a_clear_pair_is_kept(tmp_path):
     assert budget.used(NOW.date()) == 1
 
 
-def test_live_joins_prices_with_the_score_and_marks_a_red_card(tmp_path):
+def test_live_joins_prices_with_the_score_and_marks_a_red_card(tmp_path, db):
     feed = Feed(tmp_path / "http.db")
-    budget = Budget(tmp_path / "paper.db", now=lambda: NOW)
+    budget = Budget(db, now=lambda: NOW)
     api = ApiFootball(feed.http(), KEY, Aliases(), budget, lambda: NOW)
 
     states = api.live()
@@ -152,7 +152,7 @@ def test_live_joins_prices_with_the_score_and_marks_a_red_card(tmp_path):
     assert len(feed.requests) == 2
 
 
-def test_suspended_live_answer_is_none(tmp_path):
+def test_suspended_live_answer_is_none(tmp_path, db):
     feed = Feed(tmp_path / "http.db")
     body = json.loads(feed.bodies["odds/live"])
     draw = next(
@@ -166,7 +166,7 @@ def test_suspended_live_answer_is_none(tmp_path):
     )
     draw["suspended"] = True
     feed.bodies["odds/live"] = json.dumps(body)
-    api = ApiFootball(feed.http(), KEY, Aliases(), Budget(tmp_path / "paper.db", now=lambda: NOW), lambda: NOW)
+    api = ApiFootball(feed.http(), KEY, Aliases(), Budget(db, now=lambda: NOW), lambda: NOW)
 
     prices = api.live()[1655335].prices
 
@@ -174,9 +174,9 @@ def test_suspended_live_answer_is_none(tmp_path):
     assert prices[(MATCH_RESULT, "home")] == 1.571
 
 
-def test_results_settle_on_the_90_minute_score_and_share_the_fixtures_call(tmp_path):
+def test_results_settle_on_the_90_minute_score_and_share_the_fixtures_call(tmp_path, db):
     feed = Feed(tmp_path / "http.db")
-    budget = Budget(tmp_path / "paper.db", now=lambda: NOW)
+    budget = Budget(db, now=lambda: NOW)
     api = ApiFootball(feed.http(), KEY, Aliases(), budget, lambda: NOW)
     day = date(2026, 12, 10)
 
@@ -190,7 +190,7 @@ def test_results_settle_on_the_90_minute_score_and_share_the_fixtures_call(tmp_p
     assert len(feed.requests) == 1
 
 
-def test_plan_error_raises_source_error(tmp_path):
+def test_plan_error_raises_source_error(tmp_path, db):
     feed = Feed(tmp_path / "http.db")
     feed.bodies["odds"] = json.dumps(
         {
@@ -201,7 +201,7 @@ def test_plan_error_raises_source_error(tmp_path):
             "response": [],
         }
     )
-    budget = Budget(tmp_path / "paper.db", now=lambda: NOW)
+    budget = Budget(db, now=lambda: NOW)
     api = ApiFootball(feed.http(), KEY, Aliases(), budget, lambda: NOW)
 
     with pytest.raises(SourceError, match="plan"):
@@ -210,7 +210,7 @@ def test_plan_error_raises_source_error(tmp_path):
     assert budget.used(NOW.date()) == 1
 
 
-def test_requests_error_uses_up_the_rest_of_the_day(tmp_path):
+def test_requests_error_uses_up_the_rest_of_the_day(tmp_path, db):
     feed = Feed(tmp_path / "http.db")
     feed.bodies["odds"] = json.dumps(
         {
@@ -221,7 +221,7 @@ def test_requests_error_uses_up_the_rest_of_the_day(tmp_path):
             "response": [],
         }
     )
-    budget = Budget(tmp_path / "paper.db", now=lambda: NOW)
+    budget = Budget(db, now=lambda: NOW)
     api = ApiFootball(feed.http(), KEY, Aliases(), budget, lambda: NOW)
 
     with pytest.raises(SourceError, match="requests"):
@@ -232,9 +232,9 @@ def test_requests_error_uses_up_the_rest_of_the_day(tmp_path):
     assert [r.url.path for r in feed.requests] == ["/odds"]
 
 
-def test_t24_prematch_refused_when_only_reserved_headroom_remains_but_live_is_allowed(tmp_path):
+def test_t24_prematch_refused_when_only_reserved_headroom_remains_but_live_is_allowed(tmp_path, db):
     feed = Feed(tmp_path / "http.db")
-    budget = Budget(tmp_path / "paper.db", now=lambda: NOW)
+    budget = Budget(db, now=lambda: NOW)
     assert budget.try_spend("live", "odds/live", calls=24)  # 76 left: the live + t60 + results reserves
     api = ApiFootball(feed.http(), KEY, Aliases(), budget, lambda: NOW)
 

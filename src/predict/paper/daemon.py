@@ -105,7 +105,8 @@ class Daemon:
 def build_daemon() -> Daemon:
     import httpx
 
-    from predict.config import PREDICT_HOME, load_settings
+    from predict.config import load_settings
+    from predict.db import shared_database
     from predict.find import COMPETITIONS
     from predict.http import CachedHttp
     from predict.names import Aliases
@@ -122,11 +123,12 @@ def build_daemon() -> Daemon:
 
         raise Stop("paper betting needs API_FOOTBALL_KEY (free at api-football.com) in ~/.predict/.env")
     clock = lambda: datetime.now(UTC)  # noqa: E731
-    store = PaperStore(PREDICT_HOME / "paper.db")
-    upcoming = UpcomingStore(PREDICT_HOME / "upcoming.db")
+    db = shared_database()
+    store = PaperStore(db)
+    upcoming = UpcomingStore(db)
     client = httpx.Client(timeout=30, follow_redirects=True)
     http = CachedHttp(client, db_path=settings.cache_dir / "http.db", now=clock)
-    budget = Budget(PREDICT_HOME / "paper.db", now=clock)
+    budget = Budget(db, now=clock)
     odds = ApiFootball(http, settings.api_football_key, Aliases.load(), budget, clock)
 
     # `build` fixes its clock for one run, so each model call builds fresh
