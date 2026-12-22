@@ -81,14 +81,15 @@ has a real Edge. [Spec](docs/specs/2026-12-10-paper-betting.md)
 ### Start and stop betting
 
 The daemon (`predict paper run`) loads Matches each day, takes odds at each Time Point, places Paper Bets and
-settles them. It runs as a launchd agent, starts at login and restarts if it stops.
+settles them. On macOS it runs as a launchd agent and starts at login; on Linux it runs as a systemd user service
+and starts at boot. Either way it restarts if it stops. Run it on one machine only: they share the database.
 
-- Start: `scripts/paper-launchd.sh install`
-- Check it is running: `scripts/paper-launchd.sh status`
-- Stop: `scripts/paper-launchd.sh uninstall`
+- Start: `scripts/paper-launchd.sh install` (macOS) or `scripts/paper-systemd.sh install` (Linux)
+- Check it is running: the same script with `status`
+- Stop: the same script with `uninstall`
 - Run it in this terminal instead (stop with Ctrl-C): `uv run predict paper run`
 
-Keep the Mac awake. A Time Point that passes while it sleeps is recorded as Missed. Matches kick off in the
+On a Mac, keep it awake. A Time Point that passes while it sleeps is recorded as Missed. Matches kick off in the
 European evening, so the in-play Time Points fall late at night in India. Plug in and run
 `sudo pmset -c sleep 0`, or keep `caffeinate -is` open in a terminal. On battery, closing the lid still puts the
 Mac to sleep.
