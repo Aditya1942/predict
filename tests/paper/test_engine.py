@@ -2,6 +2,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 from predict.find import Match, Team
+from predict.http import SourceError
 from predict.paper.engine import Engine
 from predict.paper.model import ModelDeps
 from predict.paper.odds import FinalScore, LiveState, Snapshot
@@ -77,6 +78,7 @@ class FakeOdds:
         self.live_states: dict[int, LiveState] = {}
         self.finals: dict[int, FinalScore] = {}
         self.results_asked: list[date] = []
+        self.failing_days: set[date] = set()
 
     def fixture_ids(self, day, matches, priority):
         return {m: self.ids[m] for m in matches if m in self.ids}
@@ -92,6 +94,8 @@ class FakeOdds:
 
     def results(self, day):
         self.results_asked.append(day)
+        if day in self.failing_days:
+            raise SourceError("api-football", "API error")
         return dict(self.finals)
 
 
@@ -149,6 +153,32 @@ def test_t60_bets_the_edge_then_settles_with_closing_price(tmp_path, db):
     [bet] = w.store.bets()
     assert (bet.status, bet.payout, bet.closing_price) == ("won", 480, 2.20)
     assert w.store.bankroll(w.account(H2).id) == 10_280
+
+
+def _two_days_of_bets(db, gap: timedelta) -> World:
+    """One open bet on a Match at KO (fixture 100), one `gap` later (200); the clock is 3h after the second."""
+    w = World(db, [H2])
+    w.engine.run_pre_match(w.match(), TimePoint.T60M)
+    w.at(KO + gap - timedelta(minutes=60))
+    w.engine.run_pre_match(w.match("Everton FC", "Fulham FC", 200, KO + gap), TimePoint.T60M)
+    w.odds.finals = {200: FinalScore(200, "FT", 2, 1)}
+    w.at(KO + gap + timedelta(hours=3))
+    return w
+
+
+def test_settle_never_asks_for_days_the_plan_no_longer_serves(db):
+    w = _two_days_of_bets(db, timedelta(days=2))
+    assert w.engine.settle() == 1
+    assert w.odds.results_asked == [(KO + timedelta(days=2)).date()]
+    assert {b.fixture_id: b.status for b in w.store.bets()} == {100: "open", 200: "won"}
+
+
+def test_settle_goes_on_when_one_day_fails(db):
+    w = _two_days_of_bets(db, timedelta(days=1))
+    w.odds.failing_days = {KO.date()}
+    assert w.engine.settle() == 1
+    assert w.odds.results_asked == [KO.date(), (KO + timedelta(days=1)).date()]
+    assert {b.fixture_id: b.status for b in w.store.bets()} == {100: "open", 200: "won"}
 
 
 def test_rerunning_a_time_point_places_nothing_twice(tmp_path, db):

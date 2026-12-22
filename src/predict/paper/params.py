@@ -10,6 +10,9 @@ look), then one results pass per day.
 
 DAILY_LIMIT = 100
 
+# The free plan serves `fixtures?date=` only from yesterday to tomorrow (UTC); older dates are refused, at a call each.
+RESULTS_DAYS_BACK = 1
+
 RESERVE_LIVE = 30
 RESERVE_T60 = 40
 RESERVE_RESULTS = 6

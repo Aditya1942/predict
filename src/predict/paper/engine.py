@@ -12,9 +12,11 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any, Literal, Protocol
 
+from predict.http import SourceError
 from predict.paper import model as model_mod
 from predict.paper import settle as settle_mod
 from predict.paper.odds import FinalScore, LiveState, Snapshot
+from predict.paper.params import RESULTS_DAYS_BACK
 from predict.paper.schedule import Job, ScheduledMatch
 from predict.paper.select import Choice, InPlayState, Quote, select
 from predict.paper.stake import is_bust, stake
@@ -347,7 +349,10 @@ class Engine:
     # --- settlement ---
 
     def settle(self) -> int:
-        """Settle every open bet whose Matches have finished; returns how many were settled."""
+        """Settle every open bet whose Matches have finished; returns how many were settled.
+
+        Days the API plan no longer serves are not asked for, and a day that fails doesn't hold up the others: those
+        bets stay open."""
         now = self.now()
         open_bets = self.store.bets(status="open")
         days: set[date] = set()
@@ -356,9 +361,16 @@ class Engine:
                 kickoff = _kickoff(key)
                 if kickoff is not None and kickoff + SETTLE_AFTER <= now:
                     days.add(kickoff.date())
+        oldest = now.date() - timedelta(days=RESULTS_DAYS_BACK)
+        if expired := sorted(day for day in days if day < oldest):
+            log.warning("open bets too old to settle (results no longer served): %s", ", ".join(map(str, expired)))
         scores: dict[int, FinalScore] = {}
-        for day in sorted(days):
-            got = self.odds.results(day)
+        for day in sorted(day for day in days if day >= oldest):
+            try:
+                got = self.odds.results(day)
+            except SourceError as exc:
+                log.warning("no results for %s: %s", day, exc)
+                continue
             if got:
                 scores.update(got)
         settled = 0
